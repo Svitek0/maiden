@@ -2,7 +2,7 @@
 
 Webová aplikace pro návrh RC letadel: navrhni, zaleť si, prověř první start. Celé zadání je v [SPEC.md](SPEC.md) a platí. Tohle je jen výtah zásad a příkazů. Když se rozejdou, platí SPEC.md.
 
-**Stav:** všechny fáze 0 až 8 jsou hotové, verze 1.0 vyšla 2026-12-23 ještě jako Maiden. Teď se aplikace jmenuje Wingmesh, kód, logo a obrázky jsou hotové. Zbývá přejmenovat repo na GitHubu a nahrát to (adresa pak bude https://svitek0.github.io/wingmesh/), případně doména, a vyzkoušet skutečný telefon. Domluvená rozhodnutí jsou v [docs/notes.md](docs/notes.md). (Aktualizuj na konci každé fáze.)
+**Stav:** všechny fáze 0 až 8 jsou hotové, verze 1.0 vyšla 2026-12-23. Aplikace se původně jmenovala Maiden, od stejného dne je to Wingmesh a běží na https://svitek0.github.io/wingmesh/. Zbývá doména wingmesh.app, pokud ji Martin koupí, a vyzkoušet skutečný telefon. Domluvená rozhodnutí jsou v [docs/notes.md](docs/notes.md). (Aktualizuj na konci každé fáze.)
 
 **Domluvené odchylky od SPEC.md:** derivace se testují proti doběhlým hodnotám z AeroSandboxu (tolerance 1 %, Cnp 15 %), ne proti tabulce ve SPEC.md. Důvod je v [docs/validation.md](docs/validation.md). Import z XFLR5 čte přímo projekt `.xfl`, ne XML. Přibyla fáze 8, výstupy: grafy jako obrázek a CSV, model ploch do STEP a STL, list návrhu na A4. SPEC.md má STL a výkresy až v „později“.
 
