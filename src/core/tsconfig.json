@@ -1,0 +1,10 @@
+{
+  // The core must run in a worker and in tests, so DOM types are left out on
+  // purpose: using `document` or `window` here is a compile error.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["."]
+}

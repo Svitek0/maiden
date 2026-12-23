@@ -1,0 +1,1648 @@
+/* Paper is light in both themes. */
+:root,
+.paper {
+  --paper: #eef1ef;
+  --sheet: #fafbf9;
+  --ink: #22313a;
+  --quiet: #5b6b72;
+  --line: #cfd7d6;
+  --accent: #b83c0b;
+  --problem: #fbe9e1;
+  --fine: #e3efe6;
+  --field: #fff;
+  --action: #b83c0b;
+  --good: #5f9479;
+  --bad: #c8592f;
+
+  /* The 3D editor. */
+  --skin: #fbfcfa;
+  --shell: #c6d2d4;
+  --grid: #cfd7d6;
+  --steady: #9fb0b0;
+  --handle: #d9480f;
+  --balance: #1c5fa8;
+  --above: #8a3ea6;
+  --below: #00907a;
+  --battery: #f0a37e;
+  --part: #8b9a9f;
+  --moving: #a8c6e6;
+
+  /* The charts. */
+  --chart-grid: #e3e8e6;
+  --wing: #1c5fa8;
+  --tail: #1f8a5b;
+  --xflr5: #b83c0b;
+
+  color-scheme: light;
+}
+
+:root {
+  color: var(--ink);
+  background: var(--paper);
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+/* Light lines on a dark airplane, dark ones would disappear. The scenery of the flight stays in daylight. */
+:root[data-theme='dark'] {
+  --paper: #1a2226;
+  --sheet: #222c31;
+  --field: #2c383e;
+  --ink: #e3eae8;
+  --quiet: #a3b3b6;
+  --line: #3d4b52;
+  --accent: #ff9468;
+  --action: #bd4411;
+  --problem: #432b22;
+  --fine: #24392f;
+  --bad: #d0683c;
+
+  --skin: #4b5c64;
+  --shell: #6d8089;
+  --grid: #2a353b;
+  --steady: #5a6b72;
+  --handle: #f0743a;
+  --balance: #7db8ff;
+  --above: #b877d6;
+  --below: #2fae96;
+  --battery: #d98a63;
+  --moving: #4a7db3;
+
+  --chart-grid: #334047;
+  --wing: #4a9ae4;
+  --tail: #2fa56f;
+  --xflr5: #e0692f;
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.editor {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / 290px minmax(0, 1fr) 300px;
+  height: 100dvh;
+}
+
+header {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 14px;
+  background: var(--sheet);
+  border-bottom: 1px solid var(--line);
+}
+
+h1 {
+  margin: 0 8px 0 0;
+  font-size: 18px;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+select,
+input[type='number'],
+input[type='text'] {
+  height: 28px;
+  padding: 0 8px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+button {
+  cursor: pointer;
+}
+
+.fly {
+  padding: 0 22px;
+}
+
+.fly,
+.main {
+  color: #fff;
+  background: var(--action);
+  border-color: var(--action);
+  font-weight: 600;
+}
+
+button:hover:enabled {
+  border-color: var(--quiet);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.name {
+  width: 180px;
+}
+
+.message {
+  margin: 0;
+  color: var(--accent);
+}
+
+.notice {
+  margin: 0;
+  color: var(--quiet);
+}
+
+.theme {
+  margin-left: auto;
+}
+
+.dialog {
+  width: min(520px, calc(100vw - 32px));
+  padding: 16px 20px 20px;
+  color: var(--ink);
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.dialog::backdrop {
+  background: rgb(34 49 58 / 45%);
+}
+
+.dialog h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.dialog p {
+  margin: 0;
+}
+
+.dialog select {
+  width: 100%;
+}
+
+.dialog ul {
+  margin: 12px 0;
+  padding-left: 18px;
+}
+
+.dialog li + li {
+  margin-top: 6px;
+}
+
+.dialog-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.export {
+  width: min(940px, calc(100vw - 32px));
+}
+
+.export-head,
+.export-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.export-head {
+  margin-bottom: 12px;
+}
+
+.export-head h2 {
+  margin: 0;
+}
+
+.export-model {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+}
+
+.export-scene {
+  height: 340px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: grab;
+}
+
+.export-scene:active {
+  cursor: grabbing;
+}
+
+.export-scene canvas {
+  display: block;
+  touch-action: none;
+}
+
+.export .export-summary {
+  min-height: 2.8em;
+  margin-top: 8px;
+  color: var(--quiet);
+}
+
+.export-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.export-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.export-row > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+/* Two halves of one switch. */
+.export-row > [role='group'] {
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+.export-row > [role='group'] button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.export-row > [role='group'] button:last-child {
+  margin-left: -1px;
+  border-radius: 0 4px 4px 0;
+}
+
+.export-row input {
+  width: 70px;
+  text-align: right;
+}
+
+.export-row:has(input:disabled) {
+  color: var(--quiet);
+}
+
+.export-save {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.export-others {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.sheet-screen {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  background: var(--paper);
+}
+
+.sheet-screen[hidden] {
+  display: none;
+}
+
+.sheet-bar {
+  position: sticky;
+  left: 0;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  padding: 12px;
+}
+
+/* One A4 page. Everything on it is measured in millimetres and points of paper. */
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 4mm;
+  width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto 24px;
+  padding: 11mm 12mm 9mm;
+  color: var(--ink);
+  background: var(--sheet);
+  font-size: 7.6pt;
+  line-height: 1.3;
+}
+
+.sheet p {
+  margin: 0;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 0 2mm;
+  background: none;
+  border-bottom: 0.4mm solid var(--ink);
+}
+
+.sheet-head h1 {
+  margin: 0;
+  font-size: 17pt;
+  line-height: 1.1;
+}
+
+.sheet-top {
+  display: grid;
+  grid-template-columns: 114mm 1fr;
+  gap: 6mm;
+}
+
+.sheet-views svg {
+  display: block;
+  width: 114mm;
+  height: 116mm;
+}
+
+.sheet-below {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 6mm;
+  align-items: start;
+  margin-top: 2mm;
+}
+
+.sheet table {
+  width: 100%;
+  margin-bottom: 2.2mm;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet caption {
+  font-weight: 600;
+  text-align: left;
+}
+
+.sheet :is(th, td) {
+  padding: 0.25mm 0;
+  font-weight: 400;
+  text-align: left;
+  border-bottom: 0.1mm solid var(--line);
+}
+
+.sheet td {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sheet-charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4mm 6mm;
+}
+
+.sheet-charts svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sheet-foot {
+  display: grid;
+  gap: 1mm;
+  margin-top: auto;
+}
+
+.panel {
+  overflow-y: auto;
+  padding: 6px 14px 20px;
+  background: var(--sheet);
+}
+
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 18px 0 0;
+  color: var(--quiet);
+  font-size: 13px;
+}
+
+.about a {
+  color: inherit;
+}
+
+.stage {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: solid var(--line);
+  border-width: 0 1px;
+}
+
+.scene {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+.scene canvas {
+  display: block;
+  touch-action: none;
+}
+
+.views {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  gap: 4px;
+}
+
+button[aria-pressed='true'] {
+  color: var(--sheet);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.tour {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: min(260px, calc(100% - 20px));
+  padding: 10px 14px 12px;
+  background: var(--sheet);
+  border: 1px solid var(--quiet);
+  border-radius: 4px;
+}
+
+.tour[hidden] {
+  display: none;
+}
+
+.tour h2 {
+  margin: 0 0 2px;
+  font-size: 15px;
+}
+
+.tour p {
+  margin: 0;
+}
+
+.tour-buttons {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.air-panel {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  width: min(400px, calc(100% - 20px));
+  padding: 6px 12px 8px;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 12.5px;
+}
+
+.air-panel p {
+  margin: 4px 0 0;
+}
+
+.air-panel p:empty {
+  display: none;
+}
+
+.air-panel .caution {
+  color: var(--accent);
+}
+
+.air-panel button {
+  margin-top: 6px;
+}
+
+.trial label {
+  display: grid;
+  grid-template-columns: 96px 1fr 72px;
+  gap: 8px;
+  align-items: center;
+  min-height: 26px;
+}
+
+.trial label[hidden] {
+  display: none;
+}
+
+.trial input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.trial output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.air-key {
+  color: var(--quiet);
+}
+
+.air-key span {
+  margin-right: 12px;
+}
+
+.air-key span::before {
+  content: '';
+  display: inline-block;
+  width: 18px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 2px solid var(--above);
+}
+
+.air-key .below::before {
+  border-color: var(--below);
+}
+
+.handle-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 3px 8px;
+  color: var(--sheet);
+  background: var(--ink);
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+details {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
+}
+
+details[open] {
+  padding-bottom: 12px;
+}
+
+details > button {
+  margin-top: 8px;
+}
+
+.nested {
+  margin-left: 12px;
+}
+
+.nested:last-of-type {
+  border-bottom: 0;
+}
+
+summary {
+  padding: 5px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.nested > summary {
+  font-weight: 400;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 84px 38px;
+  gap: 6px;
+  align-items: center;
+  min-height: 32px;
+}
+
+.row > select,
+.row > input[type='text'] {
+  grid-column: 2 / -1;
+  width: 100%;
+}
+
+.row > input[type='number'] {
+  width: 100%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.row > output {
+  padding-right: 9px;
+  text-align: right;
+}
+
+.row > input.invalid {
+  border-color: var(--accent);
+  background: var(--problem);
+}
+
+.unit {
+  color: var(--quiet);
+}
+
+.toggle {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 32px;
+}
+
+.advice {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+
+.card {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 4px;
+}
+
+.card.problem {
+  background: var(--problem);
+}
+
+.card.fine {
+  background: var(--fine);
+}
+
+.results {
+  margin: 0;
+}
+
+.results > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 8px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+
+.results dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.results .detail,
+.results .caution {
+  grid-column: 1 / -1;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--quiet);
+}
+
+.results .caution {
+  color: var(--accent);
+}
+
+.modes {
+  display: grid;
+  gap: 4px;
+}
+
+.modes button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 8px;
+  height: auto;
+  padding: 5px 8px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.modes small {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--quiet);
+}
+
+.modes .growing strong {
+  color: var(--accent);
+}
+
+.modes button[aria-pressed='true'] * {
+  color: inherit;
+}
+
+.chart {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.chart h2 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.chart .note {
+  margin: 6px 0 14px;
+}
+
+.chart h2 span {
+  font-weight: 400;
+  color: var(--quiet);
+}
+
+/* Not clickable, a hidden line would be hard to get back. */
+.chart .u-legend {
+  font-size: 12px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.chart .u-legend th {
+  font-weight: 400;
+}
+
+.chart .u-legend th::after {
+  content: '' !important;
+}
+
+.chart .u-legend .u-marker {
+  width: 16px;
+  height: 0;
+  border-width: 2px 0 0 !important;
+}
+
+.chart .u-legend .u-off {
+  display: none;
+}
+
+.note {
+  font-size: 12.5px;
+  color: var(--quiet);
+}
+
+/* The flight. */
+.flight {
+  position: fixed;
+  inset: 0;
+  background: var(--paper);
+}
+
+.flight[hidden] {
+  display: none;
+}
+
+.flight-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Only the panels catch the pointer, the scene between them stays free. */
+.hud {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  pointer-events: none;
+}
+
+.hud button,
+.hud-settings,
+.hud-end {
+  pointer-events: auto;
+}
+
+.hud-top,
+.hud-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.hud-bottom {
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  margin-top: auto;
+}
+
+.hud-numbers,
+.hud-settings,
+.hud-sticks > div,
+.hud-end,
+.hud-word:not(:empty) {
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.hud-numbers {
+  display: flex;
+  margin: 0;
+  padding: 5px 4px;
+  text-align: right;
+}
+
+.hud-numbers > div {
+  position: relative;
+  min-width: 88px;
+  padding: 0 10px;
+}
+
+.hud-numbers dt {
+  font-size: 12px;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+
+.hud-numbers dd {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-numbers .trend {
+  position: absolute;
+  bottom: 3px;
+  left: 14px;
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--quiet);
+}
+
+.hud-numbers .near-stall dd {
+  color: var(--accent);
+}
+
+.hud-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.hud-word {
+  margin: 0;
+  padding: 3px 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.hud-end {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  width: max-content;
+  padding: 14px 20px 16px;
+}
+
+.hud-end[hidden] {
+  display: none;
+}
+
+.hud-end h2,
+.hud-end p {
+  margin: 0;
+}
+
+.hud-end .hud-buttons {
+  margin-top: 8px;
+}
+
+.hud-sticks {
+  --travel: 18px;
+  display: flex;
+  gap: 6px;
+}
+
+.hud-sticks span {
+  display: none;
+}
+
+.hud-sticks > div {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  background:
+    linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat,
+    linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat,
+    var(--sheet);
+}
+
+.hud-sticks i {
+  position: absolute;
+  top: calc(50% - 6px);
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 12px;
+  background: var(--ink);
+  border-radius: 50%;
+}
+
+.hud-settings {
+  width: 240px;
+  padding: 4px 12px;
+  font-size: 12.5px;
+}
+
+.hud-settings label {
+  grid-template-columns: 40px 1fr 48px;
+}
+
+/* On a touch screen the sticks are big and come under the thumbs. */
+.hud-zone {
+  position: absolute;
+  inset: 30% 50% 0 0;
+  touch-action: none;
+  pointer-events: auto;
+}
+
+.hud-zone + .hud-zone {
+  inset: 30% 0 0 50%;
+}
+
+.hud.is-touch {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+
+  & .hud-sticks {
+    --travel: 55px; /* TRAVEL in thumbSticks.ts */
+    position: absolute;
+    inset: auto max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    justify-content: space-between;
+  }
+
+  & .hud-sticks > div {
+    width: 154px;
+    height: 154px;
+    background-color: color-mix(in srgb, var(--sheet) 55%, transparent);
+  }
+
+  & .hud-sticks i {
+    top: calc(50% - 22px);
+    left: calc(50% - 22px);
+    width: 44px;
+    height: 44px;
+  }
+
+  & .hud-bottom {
+    justify-content: center;
+  }
+
+  & .hud-settings,
+  & .hud-keys {
+    display: none;
+  }
+
+  /* The wind can be changed before the throw, in a pause and after the flight. */
+  &:is(.is-waiting, .is-resting) .hud-settings {
+    display: block;
+  }
+
+  &.is-waiting .hud-word {
+    color: inherit;
+  }
+
+  &.is-waiting .hud-sticks span {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    display: block;
+    padding: 2px 8px;
+    font-size: 12.5px;
+    background: var(--sheet);
+    border-radius: 4px;
+  }
+
+  &.is-waiting .hud-sticks > :last-child span {
+    right: 0;
+  }
+}
+
+/* Then nobody flies. */
+.is-resting .hud-zone,
+.is-touch.is-resting .hud-sticks {
+  display: none;
+}
+
+@media (orientation: portrait) {
+  .is-touch.is-waiting .hud-bottom {
+    padding-bottom: 210px;
+  }
+}
+
+.hud-keys,
+.hud-keys[open] {
+  padding: 0;
+  border: 0;
+}
+
+.hud-keys summary {
+  padding: 3px 0;
+  font-weight: 400;
+  color: var(--quiet);
+}
+
+.hud-keys dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1px 14px;
+  margin: 2px 0 4px;
+}
+
+.hud-keys dd {
+  margin: 0;
+  color: var(--quiet);
+}
+
+/* Many throws. */
+.throws {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) 360px;
+  background: var(--paper);
+}
+
+.throws[hidden] {
+  display: none;
+}
+
+.throws-scene {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.throws-scene canvas {
+  touch-action: none;
+}
+
+.throws-panel {
+  overflow-y: auto;
+  padding: 10px 14px 20px;
+  background: var(--sheet);
+  border-left: 1px solid var(--line);
+}
+
+.throws-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.throws h2,
+.throws h3,
+.throws p {
+  margin: 0;
+}
+
+.throws h2 {
+  font-size: 18px;
+}
+
+.throws h3 {
+  margin-top: 18px;
+  font-size: 14px;
+}
+
+.throws .note {
+  margin-top: 4px;
+}
+
+.throws .verdict {
+  margin-top: 6px;
+}
+
+.throws .verdict:empty,
+.throws .caution:empty {
+  display: none;
+}
+
+.throws .caution {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--accent);
+}
+
+.throws-panel > button {
+  margin-top: 10px;
+}
+
+.pilots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 8px;
+  width: 100%;
+  height: auto;
+  margin-top: 6px;
+  padding: 5px 8px 8px;
+  text-align: left;
+}
+
+.bar-row[hidden] {
+  display: none;
+}
+
+.bar-row[aria-pressed='true'] {
+  color: inherit;
+  background: var(--field);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.bar-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-row output {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 8px;
+  background: var(--paper);
+  border-radius: 4px;
+}
+
+.bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--value, 0%);
+  background: var(--good);
+  border-radius: 0 4px 4px 0;
+}
+
+.causes .bar i {
+  background: var(--bad);
+}
+
+/* The interval. */
+.bar b {
+  position: absolute;
+  top: 3px;
+  left: var(--low, 0%);
+  width: calc(var(--high, 0%) - var(--low, 0%));
+  height: 2px;
+  background: var(--ink);
+}
+
+.cause {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+  gap: 8px;
+  align-items: center;
+}
+
+.cause label {
+  display: grid;
+  grid-template-columns: 10px 56px 1fr;
+  gap: 4px;
+  align-items: center;
+  margin-top: 6px;
+  color: var(--quiet);
+}
+
+.cause input,
+.change input {
+  width: 100%;
+  padding: 0 4px;
+  color: var(--ink);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.change {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 26px;
+  gap: 6px;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.throws-key {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  gap: 4px;
+}
+
+.throws-key button {
+  font-variant-numeric: tabular-nums;
+}
+
+.throws-key .up::before,
+.throws-key .down::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  background: #fff;
+  border: 1px solid var(--quiet);
+  border-radius: 50%;
+}
+
+.throws-key .down::before {
+  background: #8f1108;
+  border-color: #fff;
+}
+
+.throws details {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+}
+
+.throws summary {
+  padding: 2px 0;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--quiet);
+}
+
+/* Full editing needs a large screen. On a small one everything just follows below. */
+.page {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  background: var(--sheet);
+}
+
+.page[hidden] {
+  display: none;
+}
+
+.page-body {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 18px 20px 48px;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.page h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.page h3 {
+  margin: 28px 0 8px;
+  font-size: 16px;
+}
+
+.page h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+
+.page p,
+.page li {
+  max-width: 68ch;
+}
+
+.page a {
+  color: inherit;
+}
+
+.page ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+}
+
+.page li + li {
+  margin-top: 4px;
+}
+
+.page-table {
+  overflow-x: auto;
+}
+
+.page-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-table :is(th, td) {
+  padding: 5px 12px 5px 0;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+
+.page-table :is(th, td):first-child {
+  text-align: left;
+}
+
+.page-table tbody th {
+  font-weight: inherit;
+}
+
+.page-table thead th {
+  color: var(--quiet);
+  font-size: 12.5px;
+  vertical-align: bottom;
+}
+
+.page-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 18px;
+}
+
+/* Room for two lines, so the page does not jump when the values appear. */
+.page .u-legend {
+  min-height: 44px;
+}
+
+/* The value line stays in view and has room for two lines, so nothing jumps. */
+.graphs-bar {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 0;
+}
+
+.graphs-bar p {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.graphs-bar button {
+  flex: none;
+}
+
+.graphs-readout.has-dot::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  background: var(--handle);
+  border-radius: 50%;
+}
+
+.graph-box {
+  position: relative;
+}
+
+.graph-box button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 24px;
+  font-size: 12px;
+}
+
+.graph {
+  height: 230px;
+  touch-action: pan-y;
+}
+
+.graph svg {
+  display: block;
+}
+
+.graphs .page-charts {
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+  gap: 26px 30px;
+}
+
+/* XFLR5 is drawn as points, so its mark in the legend is one too. */
+.validation .u-legend .u-series:last-child .u-marker {
+  width: 7px;
+  height: 7px;
+  background: var(--xflr5);
+  border-width: 0 !important;
+  border-radius: 50%;
+}
+
+.page details {
+  margin-top: 14px;
+}
+
+.page summary {
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .editor {
+    grid-template: auto auto auto auto / minmax(0, 1fr);
+    height: auto;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  /* First what it is, then how it flies, and the dimensions last. */
+  .stage {
+    grid-row: 2;
+  }
+
+  .results-panel {
+    grid-row: 3;
+  }
+
+  /* The switch of the theme closes the first line, the name shares the second one. */
+  header > :is(h1, .fly, .fly + button) {
+    order: -2;
+  }
+
+  .theme {
+    order: -1;
+  }
+
+  .name {
+    flex: 1;
+    width: 90px;
+  }
+
+  :is(.message, .notice):not(:empty) {
+    flex-basis: 100%;
+  }
+
+  /* On a phone lying on its side 55 % would be too little. */
+  .scene {
+    height: max(55dvh, min(80dvh, 300px));
+  }
+
+  .air-panel,
+  .tour {
+    position: static;
+    width: auto;
+    border-width: 1px 0;
+    border-radius: 0;
+  }
+
+  .export-model {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .export-scene {
+    height: min(240px, 40dvh);
+  }
+
+  .throws {
+    grid-template: 45dvh minmax(0, 1fr) / minmax(0, 1fr);
+  }
+
+  .throws-panel {
+    border-width: 1px 0 0;
+  }
+
+  .throws-key {
+    top: 10px;
+    bottom: auto;
+  }
+
+  .hud {
+    gap: 6px;
+    padding: 6px;
+  }
+
+  /* On a phone the four numbers share the whole width. */
+  .hud-numbers {
+    flex: 0 1 380px;
+    padding: 3px 0;
+  }
+
+  .hud-numbers > div {
+    flex: 1;
+    min-width: 0;
+    padding: 0 8px;
+  }
+
+  .hud-numbers dd {
+    font-size: 21px;
+  }
+
+  .hud-numbers .trend {
+    bottom: 1px;
+    left: 8px;
+  }
+
+  .hud-settings {
+    flex: 0 1 240px;
+    min-width: 0;
+  }
+}
+
+/* A phone lying on its side has room next to the scene, not under it. */
+@media (max-width: 900px) and (orientation: landscape) {
+  .throws {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) min(340px, 48vw);
+  }
+
+  .throws-panel {
+    border-width: 0 0 0 1px;
+  }
+
+  .tour {
+    position: absolute;
+    width: 260px;
+    border-width: 1px;
+  }
+}
+
+/* For fingers. Safari on an iPhone zooms the page to every input with letters under 16 px. */
+@media (pointer: coarse) {
+  button,
+  select,
+  input[type='number'],
+  input[type='text'] {
+    height: 36px;
+  }
+
+  select,
+  input {
+    font-size: 16px;
+  }
+
+  summary {
+    padding: 9px 0;
+  }
+}
+
+@media screen {
+  .sheet {
+    zoom: var(--fit, 1);
+  }
+}
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+/* Only the sheet goes on paper when it is open. */
+@media print {
+  #app:has(.sheet-screen:not([hidden])) > :not(.sheet-screen),
+  .sheet-bar {
+    display: none;
+  }
+
+  .sheet-screen {
+    position: static;
+    overflow: visible;
+    background: none;
+  }
+
+  .sheet {
+    --sheet: #fff;
+
+    min-height: 296mm; /* a rounded-up page would add an empty one */
+    margin: 0;
+  }
+
+  .sheet :is(table, svg) {
+    break-inside: avoid;
+  }
+}
