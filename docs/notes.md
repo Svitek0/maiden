@@ -869,3 +869,4 @@ Domluveno nad rámec SPEC.md. Důvod: ruční hledání `.dat` souborů a sklád
 - **Cizí části:** Three.js a uPlot (MIT) chtějí svůj text licence u každé kopie, build ho zapisuje do `third-party-licenses.md`. Souřadnice profilů jsou z databáze UIUC, ta u nich žádnou licenci neuvádí, takže je uvedený zdroj. Z XFLR5 je převzatý jen popis formátu, ne kód.
 - **Nasazení:** GitHub po každém nahrání do `main` pustí testy a build a na stránky pošle jen verzi, která prošla. V soukromém repu se stránky přeskočí.
 - **Prohlížeče:** jeden zkušební průchod celou aplikací (výpočet, proudění, grafy, export, list, let, první start, odkaz) běží bez chyby v Chromu 159 i Safari 26.6. Firefox a skutečný telefon zatím ne.
+- **První nasazení spadlo na čase, ne na výsledku:** test s 24 zkušebními hody trval na GitHubu jednou 4,7 s a podruhé 6,2 s, výchozí limit Vitestu je 5 s. Limit je teď 30 s a hlídá jen zaseknutý test.
