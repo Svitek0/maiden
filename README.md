@@ -4,7 +4,7 @@
 
 **RC plane design in the browser.** Design an airplane, fly it, and find out what could go wrong on its first flight, before you build it.
 
-**[Open Wingmesh](https://svitek0.github.io/wingmesh/)**
+**[Open Wingmesh](https://wingmesh.app/)**
 
 > [!NOTE]
 > **This is a vibecoded project.** All the code was written by AI ([Claude Code](https://claude.com/claude-code)). I set the goals, chose the direction and tried out every step.

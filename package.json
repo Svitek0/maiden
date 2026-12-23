@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "RC plane design in the browser",
   "license": "AGPL-3.0-only",
-  "homepage": "https://svitek0.github.io/wingmesh/",
+  "homepage": "https://wingmesh.app/",
   "type": "module",
   "engines": {
     "node": ">=26"
