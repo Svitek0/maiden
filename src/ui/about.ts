@@ -1,8 +1,7 @@
 import { el } from './dom.ts';
 
 const SOURCE = 'https://github.com/Svitek0/maiden';
-/** Page for small donations. The link shows up when there is one. */
-const SUPPORT: string | null = null;
+const SUPPORT = 'https://buymeacoffee.com/svitek0';
 
 /** Where the app comes from. Its licence asks for a way to the source code. */
 export function createAbout(): HTMLElement {
@@ -12,7 +11,7 @@ export function createAbout(): HTMLElement {
     { className: 'about' },
     link('Source code', SOURCE),
     link('Report a problem', `${SOURCE}/issues`),
-    ...(SUPPORT ? [link('Support', SUPPORT)] : []),
+    link('Support', SUPPORT),
     el('span', {}, 'Vibecoded with AI.'),
   );
 }

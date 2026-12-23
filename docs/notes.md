@@ -873,4 +873,6 @@ Domluveno nad rámec SPEC.md. Důvod: ruční hledání `.dat` souborů a sklád
 
 ## 2026-12-23: verze 1.0 je venku
 
-Aplikace běží na https://svitek0.github.io/maiden/. Stejný zkušební průchod jako před vydáním prošel na živé adrese v Chromu bez chyby, navíc kopírování odkazu přes https a let prstem v mobilní šířce 390 px. Firefox a skutečný telefon zatím nikdo nezkusil.
+Aplikace běží na https://svitek0.github.io/maiden/. Stejný zkušební průchod jako před vydáním prošel na živé adrese v Chromu bez chyby, navíc kopírování odkazu přes https a let prstem v mobilní šířce 390 px. Martin vyzkoušel Firefox a dotyk na tabletu, obojí v pořádku. Skutečný telefon zatím nikdo nezkusil.
+
+Podpora jde přes Buy Me a Coffee, odkaz je v aplikaci dole v levém panelu. Jsou to dary, nic se za ně neodemyká.
