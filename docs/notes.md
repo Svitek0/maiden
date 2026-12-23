@@ -870,3 +870,7 @@ Domluveno nad rámec SPEC.md. Důvod: ruční hledání `.dat` souborů a sklád
 - **Nasazení:** GitHub po každém nahrání do `main` pustí testy a build a na stránky pošle jen verzi, která prošla. V soukromém repu se stránky přeskočí.
 - **Prohlížeče:** jeden zkušební průchod celou aplikací (výpočet, proudění, grafy, export, list, let, první start, odkaz) běží bez chyby v Chromu 159 i Safari 26.6. Firefox a skutečný telefon zatím ne.
 - **První nasazení spadlo na čase, ne na výsledku:** test s 24 zkušebními hody trval na GitHubu jednou 4,7 s a podruhé 6,2 s, výchozí limit Vitestu je 5 s. Limit je teď 30 s a hlídá jen zaseknutý test.
+
+## 2026-12-23: verze 1.0 je venku
+
+Aplikace běží na https://svitek0.github.io/maiden/. Stejný zkušební průchod jako před vydáním prošel na živé adrese v Chromu bez chyby, navíc kopírování odkazu přes https a let prstem v mobilní šířce 390 px. Firefox a skutečný telefon zatím nikdo nezkusil.
