@@ -169,7 +169,7 @@ test('says what had to be left out or moved', () => {
   expect(moved.design.wing.incidence).toBeCloseTo(0.03, 7);
   expect(massProperties(toComponents(moved.design)).centerOfGravity[0]).toBeCloseTo(-0.059, 6);
   expect(moved.notes).toContain('Everything is measured from the leading edge of the wing root here, so the numbers moved.');
-  expect(moved.notes).toContain('The second wing is left out, Maiden knows only one.');
+  expect(moved.notes).toContain('The second wing is left out, Wingmesh knows only one.');
   expect(moved.notes.join(' ')).not.toContain('The analysis used'); // the same airplane, only measured from elsewhere
 
   const pair = changed({ isFinDouble: true, fin: { ...plane.fin!, position: [0.02, 0.3, 0], mass: 0.01 } });

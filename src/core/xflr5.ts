@@ -175,7 +175,7 @@ class Reader {
   format(what: keyof typeof FORMATS): void {
     if (this.int() !== FORMATS[what]) {
       throw new UnsupportedError(
-        'This project was saved by a version of XFLR5 that Maiden cannot read. Try to save it again in the latest version 6.',
+        'This project was saved by a version of XFLR5 that Wingmesh cannot read. Try to save it again in the latest version 6.',
       );
     }
   }
@@ -218,7 +218,7 @@ function readProject(reader: Reader): XflrProject {
   const analyses = reader.list(() => readAnalysis(reader));
   reader.list(() => skipResult(reader));
   const foils = reader.list(() => readFoil(reader));
-  // Polars of the foils follow, but Maiden has its own.
+  // Polars of the foils follow, but Wingmesh has its own.
   return { planes, analyses, foils };
 }
 
@@ -236,7 +236,7 @@ function readPlane(reader: Reader): XflrPlane {
     (shape): XflrWing => ({ position: reader.point(), tilt: reader.angle(), ...shape }),
   );
   if (reader.flag()) {
-    throw new UnsupportedError(`"${name}" has a body, which Maiden cannot read. Remove it in XFLR5 and save the project again.`);
+    throw new UnsupportedError(`"${name}" has a body, which Wingmesh cannot read. Remove it in XFLR5 and save the project again.`);
   }
   reader.skip(2 * 8); // position of the body
   const masses = readMasses(reader);

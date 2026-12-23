@@ -6,7 +6,7 @@
 
 Etkin a Reid, Dynamics of Flight, 3. vydání, kapitola 6: let ve 40 000 stopách při Machu 0,8. Vstupem jsou derivace z knihy, takže se tu zkouší pohybové rovnice, linearizace a vlastní čísla, ne aerodynamika. Derivace jsou v knize zaokrouhlené na čtyři číslice. Testy hlídají shodu na 1 %.
 
-| Pohyb | Kniha [1/s] | Maiden [1/s] |
+| Pohyb | Kniha [1/s] | Wingmesh [1/s] |
 | --- | --- | --- |
 | Krátká kývavá | -0,3719 ± 0,8875i | -0,3717 ± 0,8869i |
 | Fugoida | -0,00329 ± 0,0672i | -0,00329 ± 0,0672i |
@@ -18,7 +18,7 @@ Etkin a Reid, Dynamics of Flight, 3. vydání, kapitola 6: let ve 40 000 stopác
 
 Hmotnost 0,9 kg, těžiště v 84 mm, 13 m/s, nulový vztlak křídla při -3°. SPEC.md udává hodnoty jen řádově a z jiného modelu (pásového), proto se hlídá jen řád. Součinitel třecího odporu 0,035 je odhad, SPEC.md ho neuvádí.
 
-| Pohyb | SPEC.md | Maiden |
+| Pohyb | SPEC.md | Wingmesh |
 | --- | --- | --- |
 | Krátká kývavá | perioda asi 0,7 s, silně tlumená | perioda 0,85 s, tlumení 0,84 |
 | Fugoida | perioda asi 10 s, tlumení 0,2 | perioda 10,2 s, tlumení 0,14 |

@@ -3,7 +3,7 @@ import { serializeDesign } from '../core/design.ts';
 import { templates, trainer } from '../core/templates.ts';
 import { designFrom, linkTo } from './designLink.ts';
 
-const PAGE = 'https://example.com/maiden/';
+const PAGE = 'https://example.com/wingmesh/';
 const hashOf = (link: string) => new URL(link).hash;
 /** Any text packed the way a design is. */
 async function packed(text: string): Promise<string> {
@@ -38,7 +38,7 @@ test('a link with a missing end says so', async () => {
 });
 
 test('a link is checked like a file', async () => {
-  await expect(designFrom(await packed('{}'))).rejects.toThrow('not a Maiden design');
+  await expect(designFrom(await packed('{}'))).rejects.toThrow('not a Wingmesh design');
   const huge = { ...trainer, wing: { ...trainer.wing, span: 1e6 } };
   await expect(designFrom(await packed(serializeDesign(huge)))).rejects.toThrow('wing.span');
 });

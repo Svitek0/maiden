@@ -107,7 +107,7 @@ Zdroj: ${reference.source}. Naše síť: ${mesh.spanwise} panelů po rozpětí n
 Letadlo ze SPEC.md bez nastavení křídla, otáčení kolem těžiště. AeroSandbox je extrapolovaný na nekonečně jemnou síť. Tohle srovnání hlídají testy: tolerance je 1 %, u Cnp 15 %.
 
 ${table(
-  ['Veličina', 'AeroSandbox', 'Maiden', 'Rozdíl'],
+  ['Veličina', 'AeroSandbox', 'Wingmesh', 'Rozdíl'],
   converged.map(([name, value]) => [
     label[name],
     number(value),
@@ -121,7 +121,7 @@ ${table(
 Celé letadlo i s nastavením křídla. AeroSandbox má ${reference.mesh.spanwise} panelů po rozpětí na polovinu a ${reference.mesh.chordwise} po hloubce, takže není doběhlý. Rozdíly jsou proto větší a testy je nehlídají.
 
 ${table(
-  ['Veličina', 'AeroSandbox, otáčení kolem počátku (SPEC.md)', 'AeroSandbox, otáčení kolem těžiště', 'Maiden', 'Rozdíl proti těžišti'],
+  ['Veličina', 'AeroSandbox, otáčení kolem počátku (SPEC.md)', 'AeroSandbox, otáčení kolem těžiště', 'Wingmesh', 'Rozdíl proti těžišti'],
   onTableMesh.map(([name, value]) => [
     label[name],
     number(aboutOrigin[name]),
@@ -146,7 +146,7 @@ ${table(
 Srovnání s AeroSandboxem na obdélníkovém křídle se štíhlostí 6. Osa otáčení je v 75 % hloubky, klapka přes celé rozpětí, křidélka na vnějších 40 % každé poloviny. AeroSandbox ve VLM kormidla neumí, takže má místo nich ohnutý profil. Hodnoty jsou na radián výchylky, extrapolované na nekonečně jemnou síť. Hlídají to testy s tolerancí 1 %.
 
 ${table(
-  ['Veličina', 'AeroSandbox', 'Maiden', 'Rozdíl'],
+  ['Veličina', 'AeroSandbox', 'Wingmesh', 'Rozdíl'],
   controlRows.map(([name, expected, value]) => [name, number(expected), number(value), percent(value, expected)]),
 )}
 `;
@@ -193,7 +193,7 @@ test('docs/validation-modes.md is up to date', async () => {
 Etkin a Reid, Dynamics of Flight, 3. vydání, kapitola 6: let ve 40 000 stopách při Machu 0,8. Vstupem jsou derivace z knihy, takže se tu zkouší pohybové rovnice, linearizace a vlastní čísla, ne aerodynamika. Derivace jsou v knize zaokrouhlené na čtyři číslice. Testy hlídají shodu na 1 %.
 
 ${table(
-  ['Pohyb', 'Kniha [1/s]', 'Maiden [1/s]'],
+  ['Pohyb', 'Kniha [1/s]', 'Wingmesh [1/s]'],
   names.map((name) => [czechModes[name], eigenvalue(boeing.published[name]), eigenvalue(named(airliner, name).value)]),
 )}
 
@@ -202,7 +202,7 @@ ${table(
 Hmotnost 0,9 kg, těžiště v 84 mm, 13 m/s, nulový vztlak křídla při -3°. SPEC.md udává hodnoty jen řádově a z jiného modelu (pásového), proto se hlídá jen řád. Součinitel třecího odporu 0,035 je odhad, SPEC.md ho neuvádí.
 
 ${table(
-  ['Pohyb', 'SPEC.md', 'Maiden'],
+  ['Pohyb', 'SPEC.md', 'Wingmesh'],
   names.map((name) => [czechModes[name], expectedModes[name], modeInCzech(named(ours, name))]),
 )}
 `;

@@ -28,7 +28,7 @@ Správně je otáčení kolem těžiště, volně letící letadlo se jinak neot
 ## Skutečné letadlo proti XFLR5
 
 - Neutrální bod se liší o 0,1 mm, sklon vztlaku o 2,5 %, moment o stálých 0,01.
-- Metoda XFLR5 napsaná znovu dá na jeho síti jeho čísla. S doběhlou sítí a víry po ploše se přesune k Maidenu, takže rozdíl je v XFLR5. Postup je v [notes.md](notes.md).
+- Metoda XFLR5 napsaná znovu dá na jeho síti jeho čísla. S doběhlou sítí a víry po ploše se přesune k Wingmeshi, takže rozdíl je v XFLR5. Postup je v [notes.md](notes.md).
 - Účinek kormidel má XFLR5 o 10 až 15 % větší, protože mu víry odcházejí mimo vychýlenou klapku.
 - Chybí boční derivace a pohyby, projekt nemá stabilitní analýzu.
 

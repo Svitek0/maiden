@@ -33,12 +33,18 @@ describe('saved design', () => {
     expect(parseDesign(text)).toEqual(trainer);
   });
 
+  test('reads a file from the time when the app was called Maiden', () => {
+    const old = serializeDesign(trainer).replace('wingmesh-design', 'maiden-design');
+    expect(old).toContain('maiden-design');
+    expect(parseDesign(old)).toEqual(trainer);
+  });
+
   test('says what is wrong with a damaged file', () => {
     const cases: [string, string][] = [
       ['hello', 'not a JSON file'],
       ['null', 'file is missing'],
-      ['{"format":"other"}', 'not a Maiden design'],
-      ['{"format":"maiden-design","version":2}', 'version 2 is not supported'],
+      ['{"format":"other"}', 'not a Wingmesh design'],
+      ['{"format":"wingmesh-design","version":2}', 'version 2 is not supported'],
       [changed((d) => delete d.wing), 'wing is missing'],
       [changed((d) => delete d.tail), 'tail is missing'],
       [changed((d) => (d.wing.span = '1.4')), 'wing.span must be a number from 0.2 to 6'],

@@ -22,7 +22,7 @@ export function createValidationScreen(onEdit: () => void): ValidationScreen {
     el(
       'div',
       { className: 'page-body' },
-      el('div', { className: 'page-head' }, el('h2', {}, 'Maiden against XFLR5'), back),
+      el('div', { className: 'page-head' }, el('h2', {}, 'Wingmesh against XFLR5'), back),
       el(
         'p',
         {},
@@ -34,7 +34,7 @@ export function createValidationScreen(onEdit: () => void): ValidationScreen {
 
       el('h3', {}, 'In short'),
       table(
-        ['', 'XFLR5', 'Maiden', 'Difference', 'Finer check'],
+        ['', 'XFLR5', 'Wingmesh', 'Difference', 'Finer check'],
         [
           row('Lift for one degree', ({ slope }) => slope, (value) => fixed(value, 4), relative),
           row('Lift at 0°, CL', ({ CL }) => CL, (value) => fixed(value, 3), relative),
@@ -64,15 +64,15 @@ export function createValidationScreen(onEdit: () => void): ValidationScreen {
         {},
         el('summary', {}, `All ${points.length} angles`),
         table(
-          ['Angle', 'CL XFLR5', 'CL Maiden', 'CDi XFLR5', 'CDi Maiden', 'Cm XFLR5', 'Cm Maiden'],
-          points.map(({ alpha, xflr5, maiden }) => [
+          ['Angle', 'CL XFLR5', 'CL Wingmesh', 'CDi XFLR5', 'CDi Wingmesh', 'Cm XFLR5', 'Cm Wingmesh'],
+          points.map(({ alpha, xflr5, wingmesh }) => [
             `${fixed(alpha, 0)}°`,
             fixed(xflr5.CL, 3),
-            fixed(maiden.CL, 3),
+            fixed(wingmesh.CL, 3),
             fixed(xflr5.CDi, 4),
-            fixed(maiden.CDi, 4),
+            fixed(wingmesh.CDi, 4),
             fixed(xflr5.Cm, 3),
-            fixed(maiden.Cm, 3),
+            fixed(wingmesh.Cm, 3),
           ]),
         ),
       ),
@@ -80,20 +80,20 @@ export function createValidationScreen(onEdit: () => void): ValidationScreen {
       el('h3', {}, 'Controls'),
       el('p', {}, 'From an older airplane, where XFLR5 has another airfoil for every deflection.'),
       table(
-        ['Change from neutral', 'XFLR5', 'Maiden', 'Difference', 'Maiden against the finer check'],
-        controls.map(({ name, coefficient, xflr5, maiden, alone }) => [
+        ['Change from neutral', 'XFLR5', 'Wingmesh', 'Difference', 'Wingmesh against the finer check'],
+        controls.map(({ name, coefficient, xflr5, wingmesh, alone }) => [
           `${name}, ${coefficient}`,
           fixed(xflr5, 3),
-          fixed(maiden, 3),
-          relative(maiden, xflr5),
-          relative(alone.maiden, alone.finer),
+          fixed(wingmesh, 3),
+          relative(wingmesh, xflr5),
+          relative(alone.wingmesh, alone.finer),
         ]),
       ),
       el(
         'ul',
         {},
         el('li', {}, 'In XFLR5 the vortices go straight back, off the turned control. That makes it too strong. In the finer check they follow the surface.'),
-        el('li', {}, 'Ailerons are a little too strong in Maiden too. It does not see the gap that opens at the end of a turned aileron.'),
+        el('li', {}, 'Ailerons are a little too strong in Wingmesh too. It does not see the gap that opens at the end of a turned aileron.'),
       ),
 
       el('h3', {}, 'What the model cannot do'),
@@ -107,11 +107,11 @@ export function createValidationScreen(onEdit: () => void): ValidationScreen {
 
   function row(
     name: string,
-    read: (of: (typeof totals)['maiden']) => number,
+    read: (of: (typeof totals)['wingmesh']) => number,
     show: (value: number) => string,
     difference: (ours: number, theirs: number) => string,
   ): string[] {
-    const [theirs, ours, finer] = [totals.xflr5, totals.maiden, totals.finer].map(read);
+    const [theirs, ours, finer] = [totals.xflr5, totals.wingmesh, totals.finer].map(read);
     return [name, show(theirs), show(ours), difference(ours, theirs), show(finer)];
   }
 
@@ -166,7 +166,7 @@ function table(header: string[], rows: string[][]): HTMLElement {
   );
 }
 
-/** Points of XFLR5 on the line of Maiden. */
+/** Points of XFLR5 on the line of Wingmesh. */
 function chart(title: string, key: 'CL' | 'CDi' | 'Cm', digits: number): HTMLElement {
   const host = el('div');
   const value = (_: uPlot, number: number | null) => (number == null ? '' : fixed(number, digits + 1));
@@ -187,7 +187,7 @@ function chart(title: string, key: 'CL' | 'CDi' | 'Cm', digits: number): HTMLEle
       ],
       series: [
         { label: 'At', value: (_, x: number | null) => (x == null ? '' : `${fixed(x, 0)}°`) },
-        { label: 'Maiden', stroke: () => styleOf('wing'), width: 2, points: { show: false }, value },
+        { label: 'Wingmesh', stroke: () => styleOf('wing'), width: 2, points: { show: false }, value },
         { label: 'XFLR5', stroke: () => styleOf('xflr5'), paths: () => null, points: { show: true, size: 7, fill: () => styleOf('xflr5') }, value },
       ],
       cursor: { y: false, drag: { x: false, y: false } },
@@ -195,7 +195,7 @@ function chart(title: string, key: 'CL' | 'CDi' | 'Cm', digits: number): HTMLEle
     },
     [
       data.points.map(({ alpha }) => alpha),
-      data.points.map(({ maiden }) => maiden[key]),
+      data.points.map(({ wingmesh }) => wingmesh[key]),
       data.points.map(({ xflr5 }) => xflr5[key]),
     ],
     host,

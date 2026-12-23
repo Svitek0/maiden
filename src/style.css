@@ -105,6 +105,25 @@ h1 {
   font-size: 18px;
 }
 
+header > h1 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.logo svg {
+  display: block;
+  width: 26px;
+}
+
+.logo .logo-sky {
+  fill: var(--ink);
+}
+
+.logo .logo-ground {
+  fill: var(--handle);
+}
+
 button,
 select,
 input {
@@ -153,8 +172,11 @@ button:disabled {
   outline-offset: 1px;
 }
 
+/* Gives up some width before the buttons break into a second line. */
 .name {
-  width: 180px;
+  flex-grow: 1;
+  width: 100px;
+  max-width: 180px;
 }
 
 .message {
@@ -1502,6 +1524,7 @@ summary {
   .name {
     flex: 1;
     width: 90px;
+    max-width: none;
   }
 
   :is(.message, .notice):not(:empty) {

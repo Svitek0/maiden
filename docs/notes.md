@@ -876,3 +876,13 @@ Domluveno nad rámec SPEC.md. Důvod: ruční hledání `.dat` souborů a sklád
 Aplikace běží na https://svitek0.github.io/maiden/. Stejný zkušební průchod jako před vydáním prošel na živé adrese v Chromu bez chyby, navíc kopírování odkazu přes https a let prstem v mobilní šířce 390 px. Martin vyzkoušel Firefox a dotyk na tabletu, obojí v pořádku. Skutečný telefon zatím nikdo nezkusil.
 
 Podpora jde přes Buy Me a Coffee, odkaz je v aplikaci dole v levém panelu. Jsou to dary, nic se za ně neodemyká.
+
+## 2026-12-23: z Maiden je Wingmesh
+
+Název Maiden má u letadel skoro každý druhý a volné domény s ním byly drahé nebo dlouhé. Wingmesh se snadno říká, nemá druhý význam a síť na křídle je přesně to, z čeho řešič počítá. Ochranné známky nikdo neprověřoval.
+
+- Starší zápisy v tomhle souboru nechávají původní název, jsou to záznamy z té doby. SPEC.md taky, Maiden je v něm uvedený jako pracovní název.
+- Soubory a odkazy uložené jako `maiden-design` se otevřou dál. Nové se ukládají jako `wingmesh-design`, stará verze aplikace je tedy neotevře.
+- Tabulky v `docs/validation-*.md` a data pro obrazovku Validation se vygenerovaly znovu a liší se jen názvem, čísla zůstala.
+- **Logo:** kruh rozdělený profilem, dole země, nahoře obloha, skoro jako umělý horizont. Tvar profilu i čára, která kruh dělí, jsou spočítané: ideální proudění kolem Kármánova-Trefftzova profilu a proudnice, která končí na náběžné hraně. Opačné barvy (oranžová nahoře) připomínaly Pepsi. Podobné logo hledání na webu nenašlo, podle obrázku se ale nehledalo.
+- **Kde logo je:** `src/logo.svg` používá lišta i ikonka v prohlížeči. Kdo ho bude měnit, ať předělá i `public/icon.png` (plocha telefonu), `docs/images/logo.png`, `public/share.jpg` a obrázky do README. Ve finále byla i žebra křídla za sebou a křídlo se sítí, logo tedy není navždy.

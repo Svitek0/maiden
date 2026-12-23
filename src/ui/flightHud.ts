@@ -136,7 +136,7 @@ const KEYS: Record<FlightInfo['source'], KeyList> = {
   touch: [], // the sticks have their own labels
 };
 
-const STORAGE_KEY = 'maiden.flightKeys';
+const STORAGE_KEY = 'wingmesh.flightKeys';
 
 /** The browser storage may be full or switched off, and then the list only does not remember. */
 export function rememberKeys(isOpen: boolean): void {

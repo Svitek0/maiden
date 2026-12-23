@@ -4,7 +4,7 @@ import type { Spacing, XflrAnalysis, XflrFoil, XflrPlane, XflrWing } from '../xf
 
 // The method XFLR5 calls VLM1, written again from its description: horseshoe vortices on the
 // cambered surface. It gives the numbers saved in the project, so it shows what XFLR5 really
-// computes. Then one thing at a time can be changed to see where a difference from Maiden
+// computes. Then one thing at a time can be changed to see where a difference from Wingmesh
 // comes from. Only for tests.
 
 export interface LatticeOptions {

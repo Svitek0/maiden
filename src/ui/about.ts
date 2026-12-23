@@ -1,6 +1,6 @@
 import { el } from './dom.ts';
 
-const SOURCE = 'https://github.com/Svitek0/maiden';
+const SOURCE = 'https://github.com/Svitek0/wingmesh';
 const SUPPORT = 'https://buymeacoffee.com/svitek0';
 
 /** Where the app comes from. Its licence asks for a way to the source code. */

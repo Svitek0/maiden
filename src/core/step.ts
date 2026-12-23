@@ -83,7 +83,7 @@ export function stepFile(name: string, bodies: readonly Body[], time: Date): str
     'ISO-10303-21;',
     'HEADER;',
     "FILE_DESCRIPTION(('Surfaces of an RC airplane'),'2;1');",
-    `FILE_NAME(${text(name)},'${time.toISOString().slice(0, 19)}',(''),(''),'Maiden','Maiden','');`,
+    `FILE_NAME(${text(name)},'${time.toISOString().slice(0, 19)}',(''),(''),'Wingmesh','Wingmesh','');`,
     "FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));",
     'ENDSEC;',
     'DATA;',

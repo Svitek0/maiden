@@ -6,9 +6,9 @@ Skutečné letadlo „Letadlo“ z projektu XFLR5: rozpětí 600 mm, 632 g, tě�
 
 ## Souhrn
 
-Jemnější výpočet je metoda XFLR5 napsaná znovu, s lícujícími pásy křídla a ocasu, víry vedenými po ploše a extrapolací na nekonečně jemnou síť. S Maidenem má společné jen řešení soustavy rovnic.
+Jemnější výpočet je metoda XFLR5 napsaná znovu, s lícujícími pásy křídla a ocasu, víry vedenými po ploše a extrapolací na nekonečně jemnou síť. S Wingmeshem má společné jen řešení soustavy rovnic.
 
-| Veličina | XFLR5 | Jemnější výpočet | Maiden | Maiden proti XFLR5 |
+| Veličina | XFLR5 | Jemnější výpočet | Wingmesh | Wingmesh proti XFLR5 |
 | --- | --- | --- | --- | --- |
 | Sklon vztlaku na stupeň | 0,07166 | 0,06982 | 0,06983 | -2,5 % |
 | CL při 0° | 0,2586 | 0,2696 | 0,2646 | 2,3 % |
@@ -20,7 +20,7 @@ Ze sklonu vztlaku jde rozdíl 0,07166 → 0,07065 na vrub sítě XFLR5 (málo p�
 
 ## Všechny úhly
 
-| Úhel | CL XFLR5 | CL Maiden | Rozdíl | CDi XFLR5 | CDi Maiden | Cm XFLR5 | Cm Maiden |
+| Úhel | CL XFLR5 | CL Wingmesh | Rozdíl | CDi XFLR5 | CDi Wingmesh | Cm XFLR5 | Cm Wingmesh |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | -5° | -0,1132 | -0,0982 | 0,0150 | 0,00195 | 0,00190 | -0,0148 | -0,0052 |
 | -4° | -0,0389 | -0,0256 | 0,0133 | 0,00114 | 0,00111 | -0,0202 | -0,0108 |
@@ -48,7 +48,7 @@ Ze sklonu vztlaku jde rozdíl 0,07166 → 0,07065 na vrub sítě XFLR5 (málo p�
 
 Starší letadlo s klapkami ze stejné doby, úhel náběhu 0°, změna proti neutrálu. V XFLR5 má každá výchylka vlastní ohnutý profil.
 
-| Kormidlo | XFLR5 | Maiden | Rozdíl |
+| Kormidlo | XFLR5 | Wingmesh | Rozdíl |
 | --- | --- | --- | --- |
 | Výškovka 20° dolů (ΔCL) | 0,1324 | 0,1161 | -12,3 % |
 | Výškovka 20° nahoru (ΔCL) | -0,1373 | -0,1161 | -15,4 % |
@@ -56,7 +56,7 @@ Starší letadlo s klapkami ze stejné doby, úhel náběhu 0°, změna proti ne
 
 Stejná plocha samotná, aby do výškovky netrefovaly víry křídla:
 
-| Kormidlo | Víry rovně dozadu (XFLR5) | Víry po ploše | Maiden | Maiden proti vírům po ploše |
+| Kormidlo | Víry rovně dozadu (XFLR5) | Víry po ploše | Wingmesh | Wingmesh proti vírům po ploše |
 | --- | --- | --- | --- | --- |
 | Výškovka 20° dolů (ΔCL) | 0,1147 | 0,0997 | 0,0995 | -0,2 % |
 | Výškovka 20° nahoru (ΔCL) | -0,1147 | -0,0997 | -0,0995 | -0,2 % |

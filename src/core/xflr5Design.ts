@@ -59,7 +59,7 @@ export function importPlane(project: XflrProject, plane: XflrPlane): Imported {
   const fin = xflrFin && convert(xflrFin, 'fin');
 
   if (Math.hypot(...origin) > 1e-6) notes.push('Everything is measured from the leading edge of the wing root here, so the numbers moved.');
-  if (plane.secondWing) notes.push('The second wing is left out, Maiden knows only one.');
+  if (plane.secondWing) notes.push('The second wing is left out, Wingmesh knows only one.');
   if (tail && Math.abs(tail.dihedral) > 1e-3) notes.push('The tail became flat, it has no dihedral here.');
   if (tail && Math.abs(tail.twist) > 1e-3) notes.push('The tail lost its twist.');
   if (plane.isFinSymmetric && fin) notes.push('The part of the fin below its root is left out.');

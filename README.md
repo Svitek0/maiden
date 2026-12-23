@@ -1,8 +1,10 @@
-# Maiden
+<img src="docs/images/logo.png" alt="" width="96">
+
+# Wingmesh
 
 **RC plane design in the browser.** Design an airplane, fly it, and find out what could go wrong on its first flight, before you build it.
 
-**[Open Maiden](https://svitek0.github.io/maiden/)**
+**[Open Wingmesh](https://svitek0.github.io/wingmesh/)**
 
 > [!NOTE]
 > **This is a vibecoded project.** All the code was written by AI ([Claude Code](https://claude.com/claude-code)). I set the goals, chose the direction and tried out every step.
@@ -62,7 +64,7 @@ More in [docs/validation.md](docs/validation.md). The decisions, derivations and
 
 ## Problems and ideas
 
-Write them to [Issues](https://github.com/Svitek0/maiden/issues). A link to your design helps, you get it with **Copy link**.
+Write them to [Issues](https://github.com/Svitek0/wingmesh/issues). A link to your design helps, you get it with **Copy link**.
 
 ## License
 

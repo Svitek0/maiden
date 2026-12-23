@@ -27,12 +27,12 @@ const older = controlsFile as unknown as XflrProject;
 
 const flowAt = (alpha: number, speed: number): FlowState => ({ speed, alpha, beta: 0, p: 0, q: 0, r: 0 });
 
-/** Maiden as the editor uses it: the imported design on the usual mesh. */
+/** Wingmesh as the editor uses it: the imported design on the usual mesh. */
 const points = (() => {
   const model = createVlm(toAirplane(design), EDITOR_MESH);
   return analysis.points.map(({ alpha, CL, CDi, Cm }) => {
     const ours = evaluateVlm(model, flowAt(alpha, analysis.speed), analysis.centerOfGravity);
-    return { alpha, xflr5: { CL, CDi, Cm }, maiden: { CL: ours.CL, CDi: ours.CDi, Cm: ours.Cm } };
+    return { alpha, xflr5: { CL, CDi, Cm }, wingmesh: { CL: ours.CL, CDi: ours.CDi, Cm: ours.Cm } };
   });
 })();
 
@@ -62,7 +62,7 @@ const endless = (coarse: LatticeResult[], fine: LatticeResult[]): LatticeResult[
   });
 
 /**
- * A finer calculation that shares only the linear algebra with Maiden. The strips of the wing and the tail line
+ * A finer calculation that shares only the linear algebra with Wingmesh. The strips of the wing and the tail line
  * up. The tail lies in the wake of the wing, so on other meshes the vortices pass its control
  * points at random distances and the neutral point jumps by several millimeters.
  */
@@ -87,7 +87,7 @@ const finerWith = (legs: LatticeOptions['legs']) => {
 const totals = {
   xflr5: summary(alphas, points.map(({ xflr5 }) => xflr5), analysis),
   finer: finerWith('along the surface'),
-  maiden: summary(alphas, points.map(({ maiden }) => maiden), analysis),
+  wingmesh: summary(alphas, points.map(({ wingmesh }) => wingmesh), analysis),
 };
 
 test('the method written again gives the numbers saved by XFLR5', () => {
@@ -98,13 +98,13 @@ test('the method written again gives the numbers saved by XFLR5', () => {
   });
 });
 
-test('Maiden agrees with the finer calculation better than XFLR5 does', () => {
-  const { xflr5, finer: reference, maiden } = totals;
-  expect(Math.abs(maiden.slope / reference.slope - 1)).toBeLessThan(0.005);
+test('Wingmesh agrees with the finer calculation better than XFLR5 does', () => {
+  const { xflr5, finer: reference, wingmesh } = totals;
+  expect(Math.abs(wingmesh.slope / reference.slope - 1)).toBeLessThan(0.005);
   expect(Math.abs(xflr5.slope / reference.slope - 1)).toBeGreaterThan(0.02);
-  expect(Math.abs(maiden.neutralPoint - reference.neutralPoint)).toBeLessThan(0.0005);
-  expect(Math.abs(maiden.Cm - reference.Cm)).toBeLessThan(0.003);
-  expect(Math.abs(maiden.CL / reference.CL - 1)).toBeLessThan(0.025);
+  expect(Math.abs(wingmesh.neutralPoint - reference.neutralPoint)).toBeLessThan(0.0005);
+  expect(Math.abs(wingmesh.Cm - reference.Cm)).toBeLessThan(0.003);
+  expect(Math.abs(wingmesh.CL / reference.CL - 1)).toBeLessThan(0.025);
 });
 
 /** Only the mesh is finer, the vortices leave straight back from the curved surface as in XFLR5. */
@@ -118,18 +118,18 @@ test('about half of the difference in lift is the mesh of XFLR5 and half its str
 });
 
 test('the real airplane is close to XFLR5 at every angle', () => {
-  expect(Math.abs(totals.maiden.neutralPoint - totals.xflr5.neutralPoint)).toBeLessThan(0.001);
-  for (const { alpha, xflr5, maiden } of points) {
+  expect(Math.abs(totals.wingmesh.neutralPoint - totals.xflr5.neutralPoint)).toBeLessThan(0.001);
+  for (const { alpha, xflr5, wingmesh } of points) {
     const at = `${radToDeg(alpha).toFixed(0)} degrees`;
-    expect(Math.abs(maiden.CL - xflr5.CL), at).toBeLessThan(0.03);
-    expect(Math.abs(maiden.Cm - xflr5.Cm), at).toBeLessThan(0.015);
+    expect(Math.abs(wingmesh.CL - xflr5.CL), at).toBeLessThan(0.03);
+    expect(Math.abs(wingmesh.Cm - xflr5.Cm), at).toBeLessThan(0.015);
   }
 });
 
 test('induced drag never falls below the least possible one, which it does in XFLR5', () => {
   const { span, area } = analysis.reference;
   const least = (CL: number) => (CL ** 2 * area) / (Math.PI * span ** 2);
-  for (const { maiden } of points) expect(maiden.CDi).toBeGreaterThan(least(maiden.CL));
+  for (const { wingmesh } of points) expect(wingmesh.CDi).toBeGreaterThan(least(wingmesh.CL));
   expect(points.filter(({ xflr5 }) => xflr5.CDi < least(xflr5.CL)).length).toBeGreaterThan(5);
 });
 
@@ -169,11 +169,11 @@ const controls = controlCases.map(({ name, variant, key, surface, deflections })
     name,
     coefficient: key,
     xflr5: level(turned) - level(neutral),
-    maiden: effect(airplane),
+    wingmesh: effect(airplane),
     alone: {
       straightVortices: latticeEffect({ controlPoints: 'middle of the angle' }),
       finer: latticeEffect({ controlPoints: 'middle of the angle', legs: 'along the surface' }),
-      maiden: effect(alone),
+      wingmesh: effect(alone),
     },
   };
 });
@@ -196,12 +196,12 @@ function evenPanels(shape: XflrPlane, name: 'wing' | 'elevator', fineness: numbe
 }
 
 test('XFLR5 makes the controls stronger, because its vortices leave the turned flap', () => {
-  for (const { name, coefficient, xflr5, maiden, alone } of controls) {
-    expect(Math.sign(maiden), name).toBe(Math.sign(xflr5));
-    expect(xflr5 / maiden, name).toBeGreaterThan(1.05);
+  for (const { name, coefficient, xflr5, wingmesh, alone } of controls) {
+    expect(Math.sign(wingmesh), name).toBe(Math.sign(xflr5));
+    expect(xflr5 / wingmesh, name).toBeGreaterThan(1.05);
     expect(alone.straightVortices / alone.finer, name).toBeGreaterThan(1.05);
     // Ailerons are off a little: the gap that opens at their end is not in the model.
-    expect(Math.abs(alone.maiden / alone.finer - 1), name).toBeLessThan(coefficient === 'CL' ? 0.01 : 0.08);
+    expect(Math.abs(alone.wingmesh / alone.finer - 1), name).toBeLessThan(coefficient === 'CL' ? 0.01 : 0.08);
   }
 });
 
@@ -218,7 +218,7 @@ test('the numbers for the Validation page are up to date', async () => {
       speed: analysis.speed,
       chordwisePanels: plane.wing.sections[0].panels.chordwise,
     },
-    points: points.map(({ alpha, xflr5, maiden }) => ({ alpha: radToDeg(alpha), xflr5, maiden })),
+    points: points.map(({ alpha, xflr5, wingmesh }) => ({ alpha: radToDeg(alpha), xflr5, wingmesh })),
     totals,
     controls,
   });
@@ -231,7 +231,7 @@ const table = (header: string[], rows: string[][]) =>
   [header, header.map(() => '---'), ...rows].map((cells) => `| ${cells.join(' | ')} |`).join('\n');
 
 test('docs/validation-xflr5.md is up to date', async () => {
-  const { xflr5, finer: reference, maiden } = totals;
+  const { xflr5, finer: reference, wingmesh } = totals;
   const mm = (value: number) => `${czech(1000 * value, 1)} mm`;
   const share = (value: number) => `${czech(100 * value, 1)} %`;
   const czechNames = ['Výškovka 20° dolů (ΔCL)', 'Výškovka 20° nahoru (ΔCL)', 'Křidélka 15° doprava (Cl)'];
@@ -243,16 +243,16 @@ Skutečné letadlo „${design.name}“ z projektu XFLR5: rozpětí ${czech(1000
 
 ## Souhrn
 
-Jemnější výpočet je metoda XFLR5 napsaná znovu, s lícujícími pásy křídla a ocasu, víry vedenými po ploše a extrapolací na nekonečně jemnou síť. S Maidenem má společné jen řešení soustavy rovnic.
+Jemnější výpočet je metoda XFLR5 napsaná znovu, s lícujícími pásy křídla a ocasu, víry vedenými po ploše a extrapolací na nekonečně jemnou síť. S Wingmeshem má společné jen řešení soustavy rovnic.
 
 ${table(
-  ['Veličina', 'XFLR5', 'Jemnější výpočet', 'Maiden', 'Maiden proti XFLR5'],
+  ['Veličina', 'XFLR5', 'Jemnější výpočet', 'Wingmesh', 'Wingmesh proti XFLR5'],
   [
-    ['Sklon vztlaku na stupeň', czech(xflr5.slope, 5), czech(reference.slope, 5), czech(maiden.slope, 5), percent(maiden.slope, xflr5.slope)],
-    ['CL při 0°', czech(xflr5.CL, 4), czech(reference.CL, 4), czech(maiden.CL, 4), percent(maiden.CL, xflr5.CL)],
-    ['Cm při 0°', czech(xflr5.Cm, 4), czech(reference.Cm, 4), czech(maiden.Cm, 4), czech(maiden.Cm - xflr5.Cm, 4)],
-    ['Neutrální bod', mm(xflr5.neutralPoint), mm(reference.neutralPoint), mm(maiden.neutralPoint), mm(maiden.neutralPoint - xflr5.neutralPoint)],
-    ['Zásoba stability', share(xflr5.staticMargin), share(reference.staticMargin), share(maiden.staticMargin), `${czech(100 * (maiden.staticMargin - xflr5.staticMargin), 1)} bodu`],
+    ['Sklon vztlaku na stupeň', czech(xflr5.slope, 5), czech(reference.slope, 5), czech(wingmesh.slope, 5), percent(wingmesh.slope, xflr5.slope)],
+    ['CL při 0°', czech(xflr5.CL, 4), czech(reference.CL, 4), czech(wingmesh.CL, 4), percent(wingmesh.CL, xflr5.CL)],
+    ['Cm při 0°', czech(xflr5.Cm, 4), czech(reference.Cm, 4), czech(wingmesh.Cm, 4), czech(wingmesh.Cm - xflr5.Cm, 4)],
+    ['Neutrální bod', mm(xflr5.neutralPoint), mm(reference.neutralPoint), mm(wingmesh.neutralPoint), mm(wingmesh.neutralPoint - xflr5.neutralPoint)],
+    ['Zásoba stability', share(xflr5.staticMargin), share(reference.staticMargin), share(wingmesh.staticMargin), `${czech(100 * (wingmesh.staticMargin - xflr5.staticMargin), 1)} bodu`],
   ],
 )}
 
@@ -261,8 +261,8 @@ Ze sklonu vztlaku jde rozdíl ${czech(xflr5.slope, 5)} → ${czech(onlyFinerMesh
 ## Všechny úhly
 
 ${table(
-  ['Úhel', 'CL XFLR5', 'CL Maiden', 'Rozdíl', 'CDi XFLR5', 'CDi Maiden', 'Cm XFLR5', 'Cm Maiden'],
-  points.map(({ alpha, xflr5: theirs, maiden: ours }) => [
+  ['Úhel', 'CL XFLR5', 'CL Wingmesh', 'Rozdíl', 'CDi XFLR5', 'CDi Wingmesh', 'Cm XFLR5', 'Cm Wingmesh'],
+  points.map(({ alpha, xflr5: theirs, wingmesh: ours }) => [
     `${czech(radToDeg(alpha) + 0, 0).replace(/^-0$/, '0')}°`,
     czech(theirs.CL, 4),
     czech(ours.CL, 4),
@@ -279,20 +279,20 @@ ${table(
 Starší letadlo s klapkami ze stejné doby, úhel náběhu 0°, změna proti neutrálu. V XFLR5 má každá výchylka vlastní ohnutý profil.
 
 ${table(
-  ['Kormidlo', 'XFLR5', 'Maiden', 'Rozdíl'],
-  controls.map((one, i) => [czechNames[i], czech(one.xflr5, 4), czech(one.maiden, 4), percent(one.maiden, one.xflr5)]),
+  ['Kormidlo', 'XFLR5', 'Wingmesh', 'Rozdíl'],
+  controls.map((one, i) => [czechNames[i], czech(one.xflr5, 4), czech(one.wingmesh, 4), percent(one.wingmesh, one.xflr5)]),
 )}
 
 Stejná plocha samotná, aby do výškovky netrefovaly víry křídla:
 
 ${table(
-  ['Kormidlo', 'Víry rovně dozadu (XFLR5)', 'Víry po ploše', 'Maiden', 'Maiden proti vírům po ploše'],
+  ['Kormidlo', 'Víry rovně dozadu (XFLR5)', 'Víry po ploše', 'Wingmesh', 'Wingmesh proti vírům po ploše'],
   controls.map(({ alone }, i) => [
     czechNames[i],
     czech(alone.straightVortices, 4),
     czech(alone.finer, 4),
-    czech(alone.maiden, 4),
-    percent(alone.maiden, alone.finer),
+    czech(alone.wingmesh, 4),
+    percent(alone.wingmesh, alone.finer),
   ]),
 )}
 `;

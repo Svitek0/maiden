@@ -6,7 +6,9 @@ import type { ChartSize } from './lineChart.ts';
 import { withColors } from './svg.ts';
 import { paperColor } from '../theme.ts';
 
-const STORAGE_KEY = 'maiden.design';
+const STORAGE_KEY = 'wingmesh.design';
+/** From the time when the app was called Maiden. */
+const OLD_STORAGE_KEY = 'maiden.design';
 
 /** Keeps the design in this browser. It may be full or switched off, and the editor works without it. */
 export function rememberDesign(design: Design): void {
@@ -19,7 +21,7 @@ export function rememberDesign(design: Design): void {
 
 export function recallDesign(): Design | null {
   try {
-    const text = localStorage.getItem(STORAGE_KEY);
+    const text = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(OLD_STORAGE_KEY);
     return text === null ? null : parseDesign(text);
   } catch (error) {
     console.warn('The saved design could not be read', error);
@@ -37,7 +39,7 @@ export function download({ name }: Design, ending: string, content: BlobPart, ty
 }
 
 export const downloadDesign = (design: Design): void =>
-  download(design, 'design.maiden.json', serializeDesign(design), 'application/json');
+  download(design, 'design.wingmesh.json', serializeDesign(design), 'application/json');
 
 /** Dots of a saved picture for one unit of the drawing. Sharp enough for a printed page. */
 const DENSITY = 3;

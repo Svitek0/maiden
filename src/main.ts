@@ -12,6 +12,7 @@ import { downloadDesign, openDesign, recallDesign, rememberDesign } from './ui/f
 import { openExport } from './ui/exportDialog.ts';
 import { createFlightScreen } from './ui/flightScreen.ts';
 import { createGraphsScreen } from './ui/graphsScreen.ts';
+import { createLogo } from './ui/logo.ts';
 import { createModesPanel, modeSentence } from './ui/modesPanel.ts';
 import { createResultsPanel } from './ui/resultsPanel.ts';
 import { createSheetScreen } from './ui/sheetScreen.ts';
@@ -158,7 +159,7 @@ editor.append(
   el(
     'header',
     {},
-    el('h1', {}, 'Maiden'),
+    el('h1', {}, createLogo(), 'Wingmesh'),
     fly,
     firstFlight,
     graphs,

@@ -68,7 +68,7 @@ describe('files that cannot be read', () => {
   });
 
   test('something else than a project', () => {
-    expect(() => parseXflr5(Uint8Array.from('{"format":"maiden-design"}', (letter) => letter.charCodeAt(0)))).toThrow('a version of XFLR5 that Maiden cannot read');
+    expect(() => parseXflr5(Uint8Array.from('{"format":"wingmesh-design"}', (letter) => letter.charCodeAt(0)))).toThrow('a version of XFLR5 that Wingmesh cannot read');
   });
 
   test('an airplane with a body says so', () => {

@@ -3,7 +3,7 @@ import { button, el } from './ui/dom.ts';
 // Light or dark. All colors are in style.css, this only says which set of them applies.
 
 type Theme = 'light' | 'dark';
-const STORAGE_KEY = 'maiden.theme';
+const STORAGE_KEY = 'wingmesh.theme';
 
 const system = matchMedia('(prefers-color-scheme: dark)');
 const listeners = new Set<() => void>();

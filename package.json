@@ -1,10 +1,10 @@
 {
-  "name": "maiden",
+  "name": "wingmesh",
   "private": true,
   "version": "1.0.0",
   "description": "RC plane design in the browser",
   "license": "AGPL-3.0-only",
-  "homepage": "https://svitek0.github.io/maiden/",
+  "homepage": "https://svitek0.github.io/wingmesh/",
   "type": "module",
   "engines": {
     "node": ">=26"

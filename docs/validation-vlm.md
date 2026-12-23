@@ -8,7 +8,7 @@ Zdroj: AeroSandbox 4.2.10 VortexLatticeMethod. Naše síť: 12 panelů po rozpě
 
 Letadlo ze SPEC.md bez nastavení křídla, otáčení kolem těžiště. AeroSandbox je extrapolovaný na nekonečně jemnou síť. Tohle srovnání hlídají testy: tolerance je 1 %, u Cnp 15 %.
 
-| Veličina | AeroSandbox | Maiden | Rozdíl |
+| Veličina | AeroSandbox | Wingmesh | Rozdíl |
 | --- | --- | --- | --- |
 | CLα | 4,669 | 4,671 | 0,0 % |
 | Cmα | -1,010 | -1,016 | 0,6 % |
@@ -26,7 +26,7 @@ Letadlo ze SPEC.md bez nastavení křídla, otáčení kolem těžiště. AeroSa
 
 Celé letadlo i s nastavením křídla. AeroSandbox má 12 panelů po rozpětí na polovinu a 8 po hloubce, takže není doběhlý. Rozdíly jsou proto větší a testy je nehlídají.
 
-| Veličina | AeroSandbox, otáčení kolem počátku (SPEC.md) | AeroSandbox, otáčení kolem těžiště | Maiden | Rozdíl proti těžišti |
+| Veličina | AeroSandbox, otáčení kolem počátku (SPEC.md) | AeroSandbox, otáčení kolem těžiště | Wingmesh | Rozdíl proti těžišti |
 | --- | --- | --- | --- | --- |
 | CL | 0,1406 | 0,1406 | 0,1365 | -2,9 % |
 | Cm | 0,0388 | 0,0388 | 0,0387 | -0,3 % |
@@ -55,7 +55,7 @@ Referenční letadlo, změna koeficientu na radián výchylky. Kladná výchylka
 
 Srovnání s AeroSandboxem na obdélníkovém křídle se štíhlostí 6. Osa otáčení je v 75 % hloubky, klapka přes celé rozpětí, křidélka na vnějších 40 % každé poloviny. AeroSandbox ve VLM kormidla neumí, takže má místo nich ohnutý profil. Hodnoty jsou na radián výchylky, extrapolované na nekonečně jemnou síť. Hlídají to testy s tolerancí 1 %.
 
-| Veličina | AeroSandbox | Maiden | Rozdíl |
+| Veličina | AeroSandbox | Wingmesh | Rozdíl |
 | --- | --- | --- | --- |
 | CL od klapky | 2,667 | 2,650 | -0,7 % |
 | Cm od klapky | -0,6018 | -0,5967 | -0,8 % |

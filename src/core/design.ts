@@ -138,7 +138,9 @@ export const LIMITS = {
   part: Record<string, Range>;
 };
 
-const FORMAT = 'maiden-design';
+const FORMAT = 'wingmesh-design';
+/** The app was called Maiden at first. Files and links from that time still open. */
+const OLD_FORMAT = 'maiden-design';
 const VERSION = 1;
 
 export function serializeDesign(design: Design): string {
@@ -154,7 +156,7 @@ export function parseDesign(text: string): Design {
     throw new Error('This is not a JSON file');
   }
   const { format, version, design } = object(file, 'file');
-  if (format !== FORMAT) throw new Error('This is not a Maiden design');
+  if (format !== FORMAT && format !== OLD_FORMAT) throw new Error('This is not a Wingmesh design');
   if (version !== VERSION) throw new Error(`Design version ${String(version)} is not supported`);
 
   const { name, wing, tail, fin, fuselage, motor = USUAL_MOTOR, parts } = object(design, 'design');
