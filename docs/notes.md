@@ -888,3 +888,5 @@ Název Maiden má u letadel skoro každý druhý a volné domény s ním byly dr
 - **Kde logo je:** `src/logo.svg` používá lišta i ikonka v prohlížeči. Kdo ho bude měnit, ať předělá i `public/icon.png` (plocha telefonu), `docs/images/logo.png`, `public/share.jpg` a obrázky do README. Ve finále byla i žebra křídla za sebou a křídlo se sítí, logo tedy není navždy.
 
 **Doména:** wingmesh.app je koupená u Cloudflare, stránky zůstávají na GitHubu. DNS má dva záznamy CNAME na `svitek0.github.io`, pro kořen a pro `www`, oba bez proxy od Cloudflare, aby si GitHub mohl vydat vlastní certifikát. Koncovka `.app` funguje v prohlížečích jen přes HTTPS, takže bez certifikátu se web neotevře. Stará adresa na `svitek0.github.io/wingmesh` přesměrovává.
+
+**Skutečný telefon:** Martin appku na `wingmesh.app` vyzkoušel, funguje dobře a ovládá se intuitivně.
