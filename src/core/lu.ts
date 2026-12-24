@@ -6,30 +6,63 @@ export interface LuFactors {
   rowOrder: Int32Array;
 }
 
-/** Gaussian elimination with row pivoting. Overwrites `matrix` (row-major, size x size). */
+/** Columns that are eliminated together. */
+const BLOCK = 4;
+
+/**
+ * Gaussian elimination with row pivoting. Overwrites `matrix` (row-major, size x size).
+ *
+ * It takes four columns at a time. First only these columns are eliminated, then the rest of the
+ * matrix gets all four changes in one pass. The numbers are the same as one by one, but most of the
+ * time goes into reading and writing the memory and there is four times less of that.
+ */
 export function factorize(matrix: Float64Array, size: number): LuFactors {
   const rowOrder = Int32Array.from({ length: size }, (_, i) => i);
 
-  for (let k = 0; k < size; k++) {
-    let pivot = k;
-    for (let i = k + 1; i < size; i++) {
-      if (Math.abs(matrix[i * size + k]) > Math.abs(matrix[pivot * size + k])) pivot = i;
+  for (let start = 0; start < size; start += BLOCK) {
+    const end = Math.min(start + BLOCK, size);
+    for (let k = start; k < end; k++) {
+      let pivot = k;
+      for (let i = k + 1; i < size; i++) {
+        if (Math.abs(matrix[i * size + k]) > Math.abs(matrix[pivot * size + k])) pivot = i;
+      }
+      const pivotValue = matrix[pivot * size + k];
+      if (!(Math.abs(pivotValue) > 0)) throw new Error('Matrix is singular');
+      if (pivot !== k) {
+        const row = matrix.slice(k * size, (k + 1) * size);
+        matrix.copyWithin(k * size, pivot * size, (pivot + 1) * size);
+        matrix.set(row, pivot * size);
+        [rowOrder[k], rowOrder[pivot]] = [rowOrder[pivot], rowOrder[k]];
+      }
+      const kRow = k * size;
+      for (let i = k + 1; i < size; i++) {
+        const iRow = i * size;
+        const factor = matrix[iRow + k] / pivotValue;
+        matrix[iRow + k] = factor;
+        for (let j = k + 1; j < end; j++) matrix[iRow + j] -= factor * matrix[kRow + j];
+      }
     }
-    const pivotValue = matrix[pivot * size + k];
-    if (!(Math.abs(pivotValue) > 0)) throw new Error('Matrix is singular');
-    if (pivot !== k) {
-      const row = matrix.slice(k * size, (k + 1) * size);
-      matrix.copyWithin(k * size, pivot * size, (pivot + 1) * size);
-      matrix.set(row, pivot * size);
-      [rowOrder[k], rowOrder[pivot]] = [rowOrder[pivot], rowOrder[k]];
+    if (end === size) break;
+    // No more rows change places now, so the rows of the block can be finished to the right.
+    for (let k = start; k < end; k++) {
+      for (let i = k + 1; i < end; i++) {
+        const factor = matrix[i * size + k];
+        for (let j = end; j < size; j++) matrix[i * size + j] -= factor * matrix[k * size + j];
+      }
     }
-
-    const kRow = k * size;
-    for (let i = k + 1; i < size; i++) {
+    const first = start * size;
+    const second = first + size;
+    const third = second + size;
+    const fourth = third + size;
+    for (let i = end; i < size; i++) {
       const iRow = i * size;
-      const factor = matrix[iRow + k] / pivotValue;
-      matrix[iRow + k] = factor;
-      for (let j = k + 1; j < size; j++) matrix[iRow + j] -= factor * matrix[kRow + j];
+      const a = matrix[iRow + start];
+      const b = matrix[iRow + start + 1];
+      const c = matrix[iRow + start + 2];
+      const d = matrix[iRow + start + 3];
+      for (let j = end; j < size; j++) {
+        matrix[iRow + j] -= a * matrix[first + j] + b * matrix[second + j] + c * matrix[third + j] + d * matrix[fourth + j];
+      }
     }
   }
   return { size, values: matrix, rowOrder };

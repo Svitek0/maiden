@@ -20,6 +20,15 @@ export interface Potential {
   basis: readonly [Float64Array, Float64Array];
   factors: LuFactors;
   edge: Edge | null;
+  /** Only with a sharp trailing edge: a place just inside of it and the direction in which it points. */
+  inside: Inside | null;
+}
+
+interface Inside {
+  x: number;
+  z: number;
+  toX: number;
+  toZ: number;
 }
 
 /** Blunt trailing edge: the air behind it is dead, so it acts as a source and a vortex together. */
@@ -42,6 +51,9 @@ export function potentialOf(panels: Panels): Potential {
   const [outX, outZ] = unit(top[0] + bottom[0], top[1] + bottom[1]);
   const edge = width < SHARP ? null : { source: (outX * gapZ - outZ * gapX) / width, vortex: (outX * gapX + outZ * gapZ) / width };
 
+  const depth = 0.1 * Math.min(Math.hypot(x[0] - x[1], z[0] - z[1]), Math.hypot(x[last] - x[last - 1], z[last] - z[last - 1]));
+  const inside = edge ? null : { x: x[0] - depth * outX, z: z[0] - depth * outZ, toX: outX, toZ: outZ };
+
   const matrix = new Float64Array(size * size);
   for (let i = 0; i < last; i++) {
     const row = i * size;
@@ -59,26 +71,28 @@ export function potentialOf(panels: Panels): Potential {
   }
   if (!edge) {
     // With a sharp edge the flows through all panels sum to zero, so one of the equations says
-    // nothing new. Instead the speed at the edge continues what comes from both sides.
+    // nothing new. Instead the air stands still just inside the edge, the same as in XFOIL.
     const row = (last - 1) * size;
     matrix.fill(0, row, row + size);
-    [1, -2, 1].forEach((weight, k) => {
-      matrix[row + k] = weight;
-      matrix[row + last - k] = -weight;
-    });
+    for (let j = 0; j < last; j++) {
+      const [first, second] = vortexVelocity(inside!.x, inside!.z, x[j], z[j], x[j + 1], z[j + 1]);
+      matrix[row + j] += first[0] * outX + first[1] * outZ;
+      matrix[row + j + 1] += second[0] * outX + second[1] * outZ;
+    }
   }
   matrix[last * size] = 1; // Kutta: the same speed leaves both sides
   matrix[last * size + last] = 1;
 
   const factors = factorize(matrix, size);
-  const against = (flow: (i: number) => number) =>
-    solveLinear(factors, Float64Array.from({ length: size }, (_, i) => (i === last || (!edge && i === last - 1) ? 0 : -flow(i))));
+  const against = (flow: (i: number) => number, atEdge: number) =>
+    solveLinear(factors, Float64Array.from({ length: size }, (_, i) => (i === last ? 0 : inside && i === last - 1 ? -atEdge : -flow(i))));
   return {
     panels,
     gap: edge ? edge.source * width : 0,
-    basis: [against((i) => z[i + 1] - z[i]), against((i) => x[i] - x[i + 1])],
+    basis: [against((i) => z[i + 1] - z[i], outX), against((i) => x[i] - x[i + 1], outZ)],
     factors,
     edge,
+    inside,
   };
 }
 
@@ -190,7 +204,7 @@ export interface Coupling {
 
 /** What the layer at the surface does to the flow outside, for one angle and its wake. */
 export function couplingOf(potential: Potential, wake: Wake, alpha: number, airfoil: Float64Array): Coupling {
-  const { panels, factors, edge } = potential;
+  const { panels, edge } = potential;
   const { x, z, s } = panels;
   const n = x.length;
   const m = wake.x.length;
@@ -201,9 +215,7 @@ export function couplingOf(potential: Potential, wake: Wake, alpha: number, airf
   const response = new Float64Array(size * size);
   for (let i = 0; i < n; i++) response.set(airfoil.subarray(i * n, (i + 1) * n), i * size);
   for (let k = 0; k < m - 1; k++) {
-    const flux = new Float64Array(n);
-    for (let i = 0; i < n - (edge ? 1 : 2); i++) flux[i] = -sourceFlux(panels, i, wake.x[k], wake.z[k], wake.x[k + 1], wake.z[k + 1]);
-    const change = solveLinear(factors, flux);
+    const change = answerTo(potential, wake.x[k], wake.z[k], wake.x[k + 1], wake.z[k + 1]);
     const length = wake.s[k + 1] - wake.s[k];
     for (let i = 0; i < n; i++) {
       response[i * size + n + k + 1] += change[i] / length;
@@ -267,15 +279,25 @@ export function couplingOf(potential: Potential, wake: Wake, alpha: number, airf
   return { speed, response, size };
 }
 
+/** Change of the speeds on the airfoil when a source panel with the strength one appears. */
+function answerTo({ panels, factors, inside }: Potential, x1: number, z1: number, x2: number, z2: number): Float64Array {
+  const n = panels.x.length;
+  const flux = new Float64Array(n);
+  for (let i = 0; i < n - 1; i++) flux[i] = -sourceFlux(panels, i, x1, z1, x2, z2);
+  if (inside) {
+    const [near, far] = sourceVelocity(inside.x, inside.z, x1, z1, x2, z2);
+    flux[n - 2] = -((near[0] + far[0]) * inside.toX + (near[1] + far[1]) * inside.toZ);
+  }
+  return solveLinear(factors, flux);
+}
+
 /** Response of the speeds on the airfoil to the air pushed away on the airfoil (row-major). */
-export function airfoilResponse({ panels, factors, edge }: Potential): Float64Array {
-  const { x, z, s } = panels;
+export function airfoilResponse(potential: Potential): Float64Array {
+  const { x, z, s } = potential.panels;
   const n = x.length;
   const response = new Float64Array(n * n);
   for (let k = 0; k < n - 1; k++) {
-    const flux = new Float64Array(n);
-    for (let i = 0; i < n - (edge ? 1 : 2); i++) flux[i] = -sourceFlux(panels, i, x[k], z[k], x[k + 1], z[k + 1]);
-    const change = solveLinear(factors, flux);
+    const change = answerTo(potential, x[k], z[k], x[k + 1], z[k + 1]);
     for (let i = 0; i < n; i++) {
       response[i * n + k + 1] += change[i] / (s[k + 1] - s[k]);
       response[i * n + k] -= change[i] / (s[k + 1] - s[k]);

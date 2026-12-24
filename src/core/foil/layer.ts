@@ -27,9 +27,10 @@ export type Interval = Kind | 'transition';
 
 const LAG = 5.6;
 
-export function equations(kind: Interval, one: Station, two: Station, air: Air): Equations {
+/** `part` puts the transition to a given place between the points, otherwise the waves decide. */
+export function equations(kind: Interval, one: Station, two: Station, air: Air, part?: number): Equations {
   if (kind !== 'transition') return between(kind, one, two, air);
-  const { before, after } = transitionBetween(one, two, air);
+  const { before, after } = part === undefined ? transitionBetween(one, two, air) : transitionAt(one, two, part, air);
   const [momentum, shape] = between('laminar', one, before, air);
   const rest = between('turbulent', after, two, air);
   return [momentum + rest[0], shape + rest[1], rest[2]];
@@ -114,22 +115,32 @@ export interface Transition {
   after: Station;
 }
 
+function placeBetween(one: Station, two: Station, part: number, waves: number): Station {
+  const mix = (first: number, second: number) => first + (second - first) * part;
+  return {
+    theta: mix(one.theta, two.theta),
+    delta: mix(one.delta, two.delta),
+    third: waves,
+    speed: mix(one.speed, two.speed),
+    at: mix(one.at, two.at),
+    gap: 0,
+  };
+}
+
+function transitionAt(one: Station, two: Station, part: number, air: Air): Transition {
+  const before = placeBetween(one, two, part, one.third);
+  return { at: before.at, before, after: { ...before, third: startingStress(before, air) } };
+}
+
+/** Size of the waves at a given place between two points. */
+export const wavesBetween = (one: Station, two: Station, part: number, air: Air): number =>
+  wavesAfter(one, placeBetween(one, two, part, one.third), air);
+
 /** Where between two points the waves reach the critical size. */
 export function transitionBetween(one: Station, two: Station, air: Air): Transition {
   const a = layerAt('laminar', one.theta, one.delta, 0, one.speed, air.reynolds);
-  const place = (part: number): Station => {
-    const mix = (first: number, second: number) => first + (second - first) * part;
-    return {
-      theta: mix(one.theta, two.theta),
-      delta: mix(one.delta, two.delta),
-      third: air.critical,
-      speed: mix(one.speed, two.speed),
-      at: mix(one.at, two.at),
-      gap: 0,
-    };
-  };
   const missing = (part: number) => {
-    const there = place(part);
+    const there = placeBetween(one, two, part, air.critical);
     const b = layerAt('laminar', there.theta, there.delta, 0, there.speed, air.reynolds);
     return air.critical - one.third - growthBetween(one, a, there, b, air.critical) * (there.at - one.at);
   };
@@ -147,8 +158,7 @@ export function transitionBetween(one: Station, two: Station, air: Air): Transit
       else [high, atHigh] = [part, value];
     }
   }
-  const before = place(part);
-  return { at: before.at, before, after: { ...before, third: startingStress(before, air) } };
+  return transitionAt(one, { ...two, third: air.critical }, part, air);
 }
 
 /** Size of the waves at the second point, with everything else given. */

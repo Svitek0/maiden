@@ -1,9 +1,15 @@
+import type { Contour } from '../airfoils.ts';
 import { controlPoints, curveAt, knotsFor, parametersFor } from '../spline.ts';
 
 // The outline of an airfoil and the straight panels that stand for it.
 
 /** Points as fractions of the chord, from the trailing edge over the top to the nose and back below. */
 export type Outline = readonly (readonly [x: number, z: number])[];
+
+export function outlineOfContour({ x, upper, lower }: Contour): Outline {
+  const top = x.map((back, i) => [back, upper[i]] as const).reverse();
+  return [...top, ...x.slice(1).map((back, i) => [back, lower[i + 1]] as const)];
+}
 
 export interface Panels {
   /** Corners in the order of the outline. */
