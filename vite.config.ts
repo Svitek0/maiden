@@ -7,7 +7,8 @@ export default defineConfig({
     license: { fileName: 'third-party-licenses.md' },
   },
   test: {
-    // Only stops a test that hangs. The computers of GitHub are several times slower than a laptop.
-    testTimeout: 30_000,
+    // Only stops a test that hangs. The longest one takes 25 s on a laptop and the computers of GitHub
+    // are several times slower.
+    testTimeout: 240_000,
   },
 });

@@ -1,9 +1,6 @@
 import { expect, test } from 'vitest';
 import { channel } from './testChannel.ts';
 
-/** The computers of GitHub are several times slower than a laptop. */
-const SLOW = 120_000;
-
 test('at Reynolds 100 the vortices have the right strength and pace', () => {
   const { tunnel, drag, lift, steps } = channel(24, 100, 0.05, 12);
   tunnel.step(steps(26));
@@ -20,4 +17,4 @@ test('at Reynolds 100 the vortices have the right strength and pace', () => {
   expect(Math.abs(Math.max(...drags) / 3.22 - 1)).toBeLessThan(0.03);
   expect(Math.abs(Math.max(...lifts) / 0.9859 - 1)).toBeLessThan(0.05);
   expect(Math.abs(steps(1) / period / 0.30188 - 1)).toBeLessThan(0.02);
-}, SLOW);
+});

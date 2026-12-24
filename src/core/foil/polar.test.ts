@@ -15,9 +15,6 @@ const contour = contourOf('naca2412');
 const row = polarRow(contour, { reynolds: 200_000, critical: 9 });
 const own = ownAirfoil('Mine', contour, REYNOLDS.map(() => row));
 
-/** Milliseconds for whole polars on the slow computers of GitHub. */
-const SLOW = 90_000;
-
 describe('own airfoil', () => {
   test('has the same polar and stall as the table', () => {
     for (const degrees of [-4, 0, 4, 8]) {
@@ -54,7 +51,7 @@ describe('own airfoil', () => {
     const foil = prepareFoil(outlineOfContour(dented));
     const { flow } = searchFlow(dented, foil, degToRad(6), air);
     expect(Math.abs(resultOf(foil, flow!).cl - found[ALPHAS_DEG.indexOf(6)]!.cl)).toBeLessThan(0.01);
-  }, SLOW);
+  });
 
   test.each(['6421', '6424'])('NACA %s has a flow even at the speed where its layer begins to return', (digits) => {
     // At Reynolds 60 000 the air comes off for good, at 200 000 there is a bubble. In between nothing was found.
