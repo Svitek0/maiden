@@ -48,3 +48,5 @@ Grafy, model ploch a list návrhu jsou hotové ve fázi 8.
 - Turbulátor: přechod vynucený na zvoleném místě.
 - Klapka na profilu a její vliv na odtržení.
 - Obrácená úloha: zadat rozložení tlaku a dostat tvar.
+- Tlačítko Smooth: vyhladí profil, na kterém se vzduch odtrhne, a ukáže rozdíl.
+- Dovolit let i s profilem bez polár jako s věčně odtrženým (deska z modelu AERODAS).

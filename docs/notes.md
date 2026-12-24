@@ -986,5 +986,47 @@ z(x) = z_před(x) + Δ · B(n s - k) / B(0)        n = počet bodů + 1, k = č�
 - **XFOIL a XFLR5 mají NACA 4412 trochu jinou než NACA.** Přidávají tloušťku kolmo k tětivě, předloha kolmo ke střední čáře. Obrysy se liší až o 0,2 % hloubky, nejvíc u nosu. My se držíme předlohy.
 - **Profily ze seznamu jsou pootočené.** AeroSandbox vede tětivu z nejpřednějšího bodu, NACA od začátku střední čáry. U 4412 je to 0,16° a 0,017 v cl při stejném úhlu. Není to chyba, jen jiná nula úhlu.
 - **Oprava:** profil s nosem víc než 0,4 % nad osou se při čtení souboru zbytečně natočil. NACA 23012 pak měla prohnutí 1,5 % místo 1,84 %. Hranice je teď 1 %.
-- **Zkroucený profil** nemusí mít při malém Reynoldsově čísle žádné ustálené řešení. Dřív se kvůli tomu nedal použít vůbec. Teď si takový řádek půjčí poláru nejbližšího vyššího Re a obrazovka varuje, že je příliš dobrá.
+- **Zkroucený profil** nemusí mít při malém Reynoldsově čísle žádné ustálené řešení. Půjčí si poláru sousedního Re a obrazovka to řekne. Přesná pravidla jsou o kapitolu níž.
 - Letadlo létá vždycky s polárami pro klidný vzduch (Ncrit 9), stejně jako u profilů z tabulky. Jiný vzduch je na obrazovce jen na prohlížení.
+
+### Profily potřetí: proč nešly na letadlo a tlačítko Save
+
+Martin vytáhl bod tak vysoko, že zmizel z kresby a nešel vrátit. A některé profily se nedaly dát na křídlo, aniž by aplikace řekla proč. Oboje byla chyba aplikace, ne jen divoký tvar.
+
+**Většina odmítnutí byla slabost mého řešiče.** NACA 4412 s jedním bodem posunutým o 2 až 4 % hloubky často neměla řešení na žádném úhlu, i když NeuralFoil si byl jistý. Newtonova metoda potřebuje dobrý začátek. Můj první odhad byla vrstva laminární tak dlouho, jak to jde. Za hrbolem se taková vrstva odtrhne a Newton se ztratí. Přibyly tři záchrany, zkouší se v tomhle pořadí:
+
+1. **Přechod u nosu.** Turbulentní vrstva drží na povrchu líp. Přechod se dá na 5 % cesty od bodu, kde vzduch stojí, a hledání ho posune na správné místo.
+2. **Rozjezd.** Spočítá se let poloviční rychlostí a v osmi krocích se zrychlí. V pomalém vzduchu se vrstva tlustého profilu odtrhne a nevrátí, a to se najde snadno. Někde cestou se zavře do bubliny a tam bez skoro stejného předchozího řešení nejde najít nic. Tohle chybělo i obyčejným NACA 6418, 6421, 6424 nebo 9412 při Re 80 000.
+3. **Ohýbání.** Začne se hladkým příbuzným profilu (první čtyři vlny sinusové řady přes úhel na kružnici) a po krocích se ohne do skutečného tvaru.
+
+| Kolik se našlo od nuly | dřív | teď |
+| --- | --- | --- |
+| 768 případů, 192 posunutých tvarů, jen záchrana 1 | 375 | 581 |
+| z toho kde si je NeuralFoil jistý (570) | 349 | 506 |
+| 106 případů, tlusté NACA a posunutá 4412, Re 80 až 200 tisíc | 41 (jen 1) | 84 (všechny tři) |
+
+Když řešení najdou dvě cesty, je to totéž řešení, cl se liší nejvýš o tisíciny. Srovnání s XFOILem se nezměnilo ani o číslici.
+
+**Kde řešení opravdu není.** U tlustých profilů kolem Re 80 000 zůstávají díry po jednom úhlu. Bublina má dva stavy a při posunu přechodu mezi nimi přeskočí. Mezi nimi nic ustáleného není. Hledání se k přeskoku blížilo po miliontinách a trvalo to věčnost. Úspěšné hledání selže cestou nejvýš třikrát, takže po šesti marných pokusech se teď vzdá.
+
+**Slepé uličky.** Vzdát se hned při přeskoku: o třetinu rychlejší, ale ve 3 z 12 polár zmizel jeden úhel. Zahozeno. Vracet se k nosu čtyřikrát (5, 10, 20, 40 %) najde totéž co jednou.
+
+**Kdy profil smí na letadlo.** Dřív stačilo pět úhlů kdekoliv na jediném Reynoldsově čísle a zbytek se z nich okopíroval. Uložila se tak i bouda s odporem 0,17, spočítaná jen při Re 100 000. Teď musí mít poláru aspoň polovina z deseti Reynoldsových čísel a na každé aspoň 5 ze 13 úhlů mezi -4 a 8°. Obyčejné profily v testech mají aspoň 8. Chybějící číslo uprostřed se dopočítá mezi sousedy, na krajích se půjčí poslední známé a obrazovka to napíše. Když je i nejmenší odpor při Re 100 000 nad 0,05, vzduch je odtržený na všech úhlech a obrazovka řekne, že čísla jsou jen hrubá. NACA 2424 tam má 0,025.
+
+**Kde vzduch opouští povrch, když řešení není.** Odhad, ale odpoví vždycky. Tlak se vezme z obtékání bez tření a turbulentní vrstva se po něm sleduje Headovou metodou (M. R. Head, 1958):
+
+```
+hybnost:    dθ/ds = cf/2 - (H + 2) θ/u · du/ds
+nabírání:   d(u θ H1)/ds = u · 0.0306 (H1 - 3)^-0.6169
+```
+
+`H1` říká, kolik vzduchu vrstva nabrala, a je to funkce tvaru `H`. Když vnější proud zpomaluje, `H` roste a při 2,4 se vrstva odtrhne. Bere se Re 500 000 a turbulence od začátku, tedy nejlepší možnost. Když se odtrhne i tak, tvar za to může.
+
+- Proti celému řešiči na NACA 4412 při 12, 14 a 16° se místo liší o méně než 0,1 hloubky. Rovnice řešiče samotné, puštěné po stejném tlaku, se odtrhnou při nárůstu tlaku lišícím se nejvýš o 0,05.
+- První verze testu čekala shodu se Stratfordovým kritériem (1959) na 0,1 rychlosti a nevyšla. Tolerance se neposunula, předpoklad byl špatně. Stratford sám píše, že jeho nárůst tlaku vychází spíš nízký. Test teď hlídá jen to, že naše metoda se odtrhne až po něm.
+
+**Kresba.** Obyčejný profil má pořád stejné místo a velikost. Když by z ní něco vyčnívalo, posune se a zmenší. Test zkouší nejhorší tvary na šesti úhlech a třech šířkách. Při tažení se ukazatel čte v měřítku ze začátku tahu, jinak by bod ujížděl. Bod jde nejdál na 25 % hloubky.
+
+**Save.** Kreslení se dál ukládá samo, takže se nic neztratí. Letadlo ale dostane až uloženou verzi a uložit jde jen to, co má poláry. Když nemá, okno řekne proč a kde, kresba zůstane a křídlo letí s posledním uloženým tvarem. „Use on the wing“ uloží a použije. Při odchodu s neuloženou změnou se aplikace zeptá.
+
+**Další nalezené mouchy.** Srovnání zůstávalo na profilu, který už v seznamu nebyl. Po přepnutí profilu kolem něj chvíli viselo proudění toho předchozího. Kopie kopie se jmenovala „3 2 2“. Profily nakonec prošly přes 200 náhodných akcí (tahy, úhly, Undo, Save, mazání, odchody) bez chyby a bez bodu mimo kresbu. Nezkoušené zůstává Safari a tažení prstem na skutečném telefonu.

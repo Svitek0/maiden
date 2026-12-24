@@ -1,10 +1,11 @@
-import { expect, test } from 'vitest';
-import { contourOf } from '../core/airfoils.ts';
+import { describe, expect, test } from 'vitest';
+import { airfoilIds, contourOf } from '../core/airfoils.ts';
 import { outlineOfContour } from '../core/foil/outline.ts';
 import { pictureOf } from '../core/foil/picture.ts';
+import { pull } from '../core/foil/pull.ts';
 import { prepareFoil, solveFoil } from '../core/foil/solver.ts';
 import { degToRad } from '../core/units.ts';
-import { describe as report, foilDrawing, pressureChart } from './foilDrawing.ts';
+import { describe as report, foilDrawing, placement, pressureChart } from './foilDrawing.ts';
 import { lineChart } from './lineChart.ts';
 
 const outline = outlineOfContour(contourOf('clarky'));
@@ -48,4 +49,48 @@ test('drawings have no broken numbers', () => {
   ]) {
     expect(drawing).not.toMatch(/NaN|Infinity|undefined/);
   }
+});
+
+describe('the place of the airfoil in the drawing', () => {
+  const angles = [-8, -3, 0, 4, 10, 16].map(degToRad);
+  const contour = contourOf('clarky');
+  /** The worst that can be done with one or two points. */
+  const wild = [
+    pull(contour, 'upper', 4, 8, 1),
+    pull(contour, 'upper', 0, 8, 1),
+    pull(contour, 'lower', 1, 8, -1),
+    pull(contour, 'upper', 7, 8, 1),
+    pull(pull(contour, 'upper', 5, 12, 1), 'lower', 9, 12, -1),
+  ];
+
+  test.each([300, 560, 886])('no point ever leaves a drawing %i px wide', (width) => {
+    for (const shape of wild) {
+      const outline = outlineOfContour(shape);
+      for (const alpha of angles) {
+        const { at, height } = placement(alpha, width, outline);
+        for (const [x, z] of outline) {
+          const [across, down] = at(x, z);
+          expect(across).toBeGreaterThan(8);
+          expect(across).toBeLessThan(width - 8);
+          expect(down).toBeGreaterThan(8);
+          expect(down).toBeLessThan(height - 8);
+        }
+      }
+    }
+  });
+
+  test('ordinary airfoils have the same size and place at every angle', () => {
+    const noses = airfoilIds.flatMap((id) => angles.map((alpha) => placement(alpha, 886, outlineOfContour(contourOf(id))).at(0.25, 0)));
+    for (const [across, down] of noses) {
+      expect(across).toBeCloseTo(noses[0][0], 6);
+      expect(down).toBeCloseTo(noses[0][1], 6);
+    }
+  });
+
+  test('a pointer finds the same place back', () => {
+    const { at, from } = placement(degToRad(7), 600, outlineOfContour(wild[0]));
+    const [x, z] = from(...at(0.3, 0.12));
+    expect(x).toBeCloseTo(0.3, 9);
+    expect(z).toBeCloseTo(0.12, 9);
+  });
 });

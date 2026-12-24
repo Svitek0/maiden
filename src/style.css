@@ -215,6 +215,10 @@ button:disabled {
   margin: 0;
 }
 
+.dialog p + p {
+  margin-top: 8px;
+}
+
 .dialog select {
   width: 100%;
 }
@@ -230,6 +234,7 @@ button:disabled {
 
 .dialog-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 14px;
 }
@@ -1514,6 +1519,20 @@ summary {
   font-size: 18px;
 }
 
+.foils .foil-status {
+  margin: 0 8px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.foil-status:not(.caution) {
+  color: var(--quiet);
+}
+
+/* The label changes between Save, Saving and Saved, and the buttons around must not move. */
+.foil-head .main {
+  min-width: 84px;
+}
+
 :is(.foil-list, .foil-middle, .foil-panel) {
   min-width: 0;
   padding: 12px 14px 32px;
@@ -1543,8 +1562,24 @@ summary {
   font-size: 12.5px;
 }
 
+.foil-state {
+  min-height: 34px;
+  margin: 6px 0 8px;
+  font-size: 12.5px;
+}
+
+.foil-state:not(.caution) {
+  color: var(--quiet);
+}
+
 .foil-note:empty {
   display: none;
+}
+
+@media (pointer: coarse) {
+  .foil-keys {
+    display: none;
+  }
 }
 
 .foil-new {
@@ -1703,6 +1738,10 @@ summary {
   background: var(--ink);
 }
 
+.foil-key .plain::before {
+  content: none;
+}
+
 .foil-numbers {
   display: flex;
   flex-wrap: wrap;
@@ -1743,8 +1782,11 @@ summary {
 }
 
 .foils .caution {
-  margin: 4px 0 0;
   color: var(--accent);
+}
+
+.foil-middle .caution {
+  margin: 4px 0 0;
 }
 
 .foils .caution:empty {
@@ -1885,7 +1927,19 @@ summary {
     position: sticky;
     top: 0;
     z-index: 1;
+    flex-wrap: wrap;
     background: var(--sheet);
+  }
+
+  /* All four buttons fit on one line without the title. */
+  .foil-head h2 {
+    display: none;
+  }
+
+  .foils .foil-status {
+    order: 1;
+    flex-basis: 100%;
+    margin: 0;
   }
 
   .foil-list {

@@ -81,9 +81,9 @@ function build(store: DesignStore, library: FoilLibrary, design: Design, updates
       const group = (label: string, options: HTMLOptionElement[]) => (options.length > 0 ? [el('optgroup', { label }, ...options)] : []);
       list.replaceChildren(
         // It came with the design, or the one in the library has changed since.
-        ...(typeof airfoil !== 'string' && !here ? [el('option', { value: OWN }, airfoilName(airfoil))] : []),
+        ...(typeof airfoil !== 'string' && !here ? [el('option', { value: OWN }, airfoilName(airfoil) + (mine.some(({ foil }) => foil.name === airfoil.name) ? ' (older)' : ''))] : []),
         ...group('My airfoils', mine.map(({ foil }) =>
-          el('option', { value: MINE + foil.name, disabled: foil.airfoil === null }, foil.airfoil ? foil.name : `${foil.name}, computing…`))),
+          el('option', { value: MINE + foil.name, disabled: foil.airfoil === null }, foil.airfoil ? foil.name : `${foil.name}, ${library.isSaving(foil) ? 'computing…' : 'not saved'}`))),
         ...group('Ready made', airfoilIds.map((id) => el('option', { value: id }, airfoilName(id)))),
       );
       list.value = here ? MINE + here.foil.name : typeof airfoil === 'string' ? airfoil : OWN;

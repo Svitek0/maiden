@@ -2,7 +2,7 @@
 
 Webová aplikace pro návrh RC letadel: navrhni, zaleť si, prověř první start. Celé zadání je v [SPEC.md](SPEC.md) a platí. Tohle je jen výtah zásad a příkazů. Když se rozejdou, platí SPEC.md.
 
-**Stav:** všechny fáze 0 až 8 jsou hotové, verze 1.0 vyšla 2026-12-23. Aplikace se původně jmenovala Maiden, od stejného dne je to Wingmesh a běží na https://wingmesh.app/. Vyzkoušená je i na skutečném telefonu. Teď se dělá verze 2 (na konci SPEC.md): fáze 9, vlastní výpočet profilů, je hotová 2026-12-24 a čeká na Martinovo OK. Potom přijde fáze 10, větrný tunel. Vydaná je pořád verze 1.0. Domluvená rozhodnutí jsou v [docs/notes.md](docs/notes.md). (Aktualizuj na konci každé fáze.)
+**Stav:** všechny fáze 0 až 8 jsou hotové, verze 1.0 vyšla 2026-12-23. Aplikace se původně jmenovala Maiden, od stejného dne je to Wingmesh a běží na https://wingmesh.app/. Vyzkoušená je i na skutečném telefonu. Teď se dělá verze 2 (na konci SPEC.md): fáze 9, vlastní výpočet profilů, je hotová 2026-12-24, dílna na profily je po Martinových připomínkách potřetí přepracovaná (tlačítko Save, spolehlivější řešič) a čeká na jeho OK. Potom přijde fáze 10, větrný tunel. Vydaná je pořád verze 1.0. Domluvená rozhodnutí jsou v [docs/notes.md](docs/notes.md). (Aktualizuj na konci každé fáze.)
 
 **Domluvené odchylky od SPEC.md:** derivace se testují proti doběhlým hodnotám z AeroSandboxu (tolerance 1 %, Cnp 15 %), ne proti tabulce ve SPEC.md. Důvod je v [docs/validation.md](docs/validation.md). Import z XFLR5 čte přímo projekt `.xfl`, ne XML. Přibyla fáze 8, výstupy: grafy jako obrázek a CSV, model ploch do STEP a STL, list návrhu na A4. SPEC.md má STL a výkresy až v „později“.
 

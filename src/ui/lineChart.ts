@@ -92,7 +92,7 @@ export function lineChart(spec: ChartSpec, size: ChartSize): string {
       label(spec.title, 0, 13, { 'font-size': 13, 'font-weight': 600, style: 'fill:var(--ink)' }),
       label(spec.y, 0, MARGIN.top - 10, quiet),
       label(spec.x, width - MARGIN.right, height - 3, { 'text-anchor': 'end', ...quiet }),
-      spec.lines.length > 1 ? names(spec.lines, width - MARGIN.right) : '',
+      spec.lines.length > 1 || spec.lines.some(({ isDashed }) => isDashed) ? names(spec.lines, width - MARGIN.right) : '',
       tag('path', { d: grid, fill: 'none', 'stroke-width': 1, style: 'stroke:var(--chart-grid)' }),
       zeros && tag('path', { d: zeros, fill: 'none', 'stroke-width': 1, style: 'stroke:var(--quiet)' }),
       ...x.ticks.map((value) =>

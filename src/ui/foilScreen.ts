@@ -6,24 +6,27 @@ import {
   type Contour,
   contourOf,
   datFile,
+  type OwnAirfoil,
   polarAt,
   REYNOLDS,
 } from '../core/airfoils.ts';
+import { type Loss, troubleOf } from '../core/foil/hold.ts';
 import { nacaAirfoil, nacaShape } from '../core/foil/naca.ts';
 import { outlineOfContour } from '../core/foil/outline.ts';
-import type { FoilPicture } from '../core/foil/picture.ts';
-import { borrowedAt, type PolarRow } from '../core/foil/polar.ts';
+import type { FoilPicture, LostPicture } from '../core/foil/picture.ts';
+import { borrowedAt, isAlwaysStalled, NO_FLOW, type PolarRow } from '../core/foil/polar.ts';
 import { pull, pullPlaces, type Side } from '../core/foil/pull.ts';
 import { noseRadius, parseDat, type Proportions, proportionsOf, reshape, tailAngle } from '../core/foil/shape.ts';
 import { summaryOf } from '../core/foil/summary.ts';
 import { degToRad, radToDeg } from '../core/units.ts';
 import { computePolars, FoilPainter } from '../workers/foilClient.ts';
+import { ask } from './ask.ts';
 import { chart, type ChartBox } from './chartBox.ts';
 import type { DesignStore } from './designStore.ts';
 import { button, el, select } from './dom.ts';
 import { download } from './files.ts';
-import { describe, foilDrawing, foilIcon, placement, pressureChart } from './foilDrawing.ts';
-import { CALM_AIR, type FoilLibrary, isReady, isSameAirfoil, isSameShape, type LibraryFoil, LONGEST_NAME } from './foilLibrary.ts';
+import { describe, describeLost, foilDrawing, foilIcon, isLost, type Placement, placement, placeText, pressureChart } from './foilDrawing.ts';
+import { CALM_AIR, type FoilLibrary, isSameAirfoil, isSameShape, isSaved, type LibraryFoil, LONGEST_NAME } from './foilLibrary.ts';
 import type { ChartSpec, Line } from './lineChart.ts';
 import { type Point, tag } from './svg.ts';
 
@@ -51,8 +54,9 @@ type Row = readonly (Values | null)[];
 
 /** Angles on the charts, degrees. */
 const SHOWN = [-8, 16] as const;
-/** The polar is about the flight, a stalled airfoil would squeeze it into a corner. */
+/** The polar is about the flight, a stalled airfoil would squeeze it into a corner. A very bad one gets more. */
 const MOST_DRAG = 0.08;
+const TIMES_LEAST_DRAG = 2.5;
 const PATIENCE = 500;
 /** A finger or a pointer this close takes the point [px]. */
 const REACH = 22;
@@ -69,7 +73,12 @@ const SLIDERS: { key: keyof Proportions; label: string; range: readonly [number,
 /** A workshop for airfoils: a list, a drawing whose points can be pulled, and the air around it. */
 export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdit: () => void): FoilScreen {
   let current: Source;
-  let compared: Source | null = null;
+  /** What the user wants to see next to it. 'before' is the last saved shape, or the airfoil that this one was made from. */
+  let versusWhat: Source | 'before' | null = 'before';
+  /** Airfoils from which copies were made. */
+  const origins = new WeakMap<LibraryFoil, Source>();
+  /** The part whose airfoil was opened. */
+  let openedFor: FoilPart | null = null;
   /** The shape on the screen. It differs from `current` only while something is being moved. */
   let contour: Contour;
   let isMoving = false;
@@ -78,7 +87,7 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
   let alpha = 4;
   let reynolds = 100_000;
   let critical = CALM_AIR;
-  let picture: FoilPicture | null = null;
+  let picture: FoilPicture | LostPicture | null = null;
   let pointCount = 8;
   let chosen: { side: Side; index: number } | null = null;
 
@@ -101,7 +110,8 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
       const { name, contour: made } = nacaAirfoil(digits.value || digits.placeholder);
       // The usual ones are in the list already.
       const known = [...mine(), ...ready()].find((source) => source.name === name && (!source.foil || isSameShape(source.contour, made)));
-      pick(known ?? fromLibrary(library.add(name, made)));
+      if (known) pick(known);
+      else create(name, made);
       meaning.textContent = known && !known.foil ? 'It is in the list already.' : '';
     } catch (error) {
       meaning.textContent = `${messageOf(error)}.`;
@@ -114,7 +124,7 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
       void file?.text().then((text) => {
         try {
           const read = parseDat(text, file.name.replace(/\.\w+$/, ''));
-          pick(fromLibrary(library.add(read.name, read.contour)));
+          create(read.name, read.contour);
         } catch (error) {
           complain(`The file was not opened. ${messageOf(error)}`);
         }
@@ -130,11 +140,12 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
   const numbers = el('dl', { className: 'foil-numbers', ariaLive: 'polite' });
   const words = el('p', { className: 'foil-words' });
   const caution = el('p', { className: 'caution' });
+  const scale = el('span', { className: 'plain' }, 'Thickness to scale.');
   const angle = slider('Angle', [-8, 16], 0.5, '°', (value) => {
     alpha = value;
     angle.show(alpha);
-    paint();
-  });
+    paint(true);
+  }, () => paint());
   const speeds = select(
     REYNOLDS.map((value): [string, string] => [String(value), thousands(value)]),
     (value) => {
@@ -165,7 +176,13 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
     if (current.foil) library.rename(current.foil, name.value);
     name.value = current.name;
   };
-  const note = el('p', { className: 'foil-note' });
+  const note = el('p', { className: 'foil-state', role: 'status' });
+  const status = el('p', { className: 'foil-status', role: 'status' });
+  const save = button('Save', () => void saveCurrent(), 'Ctrl or Cmd + S. The airplane gets the changes too.');
+  save.className = 'main';
+  const discard = button('Discard changes', () => {
+    if (current.foil?.airfoil) change(contourOf(current.foil.airfoil));
+  }, 'Back to the last saved shape. Undo brings the changes back.');
   const remove = button('Delete', () => {
     if (!current.foil) return;
     const gone = current.foil;
@@ -178,7 +195,7 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
     problem.hidden = false;
   });
   const shape = SLIDERS.map(({ key, label, range, step }) => {
-    const control = slider(label, range, step, ' %', (value) => move(() => reshape(current.contour, { ...proportionsOf(current.contour), [key]: value / 100 })), settle);
+    const control = slider(label, range, step, ' %', (value) => move(() => reshape(current.contour, { ...proportionsOf(current.contour), [key]: value / 100 })), () => settle());
     return { key, ...control };
   });
   const facts = el('dl', { className: 'foil-facts' });
@@ -199,9 +216,10 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
   };
   const heightRow = el('label', { className: 'row' }, heightLabel, height, el('span', { className: 'unit' }, '%'));
   const uses = el('div', { className: 'foil-uses' });
+  const flying = el('p', { className: 'foil-note' });
   const versus = el('select', { ariaLabel: 'Compare with' });
   versus.onchange = () => {
-    compared = all()[Number(versus.value)] ?? null;
+    versusWhat = versus.value === 'before' ? 'before' : versus.value === '' ? null : all()[Number(versus.value)];
     draw();
     showPolars();
   };
@@ -209,18 +227,18 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
 
   const undo = button('Undo', () => travel('past', 'future'), 'Ctrl or Cmd + Z');
   const redo = button('Redo', () => travel('future', 'past'), 'Ctrl or Cmd + Shift + Z');
-  const back = button('Back to the editor', () => close());
+  const back = button('Back to the editor', () => void leave());
 
   const element = el(
     'section',
     { className: 'page foils', hidden: true, ariaLabel: 'Airfoils' },
-    el('div', { className: 'foil-head' }, el('h2', {}, 'Airfoils'), undo, redo, back),
+    el('div', { className: 'foil-head' }, el('h2', {}, 'Airfoils'), status, undo, redo, save, back),
     el('nav', { className: 'foil-list', ariaLabel: 'List of airfoils' }, el('h3', {}, 'New airfoil'), newForm, meaning, openFile, problem, lists),
     el(
       'div',
       { className: 'foil-middle' },
       drawing,
-      el('p', { className: 'foil-note' }, 'Pull a point to change the shape. Hold Shift for small moves.'),
+      el('p', { className: 'foil-note' }, 'Pull a point to change the shape. ', el('span', { className: 'foil-keys' }, 'Hold Shift for small moves.')),
       el(
         'div',
         { className: 'foil-air trial' },
@@ -238,9 +256,10 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
         el('span', { className: 'laminar' }, 'Calm layer'),
         el('span', { className: 'turbulent' }, 'Turbulent'),
         el('span', { className: 'separated' }, 'Came off'),
-        'Thickness to scale.',
+        scale,
       ),
       charts,
+      progress,
       el(
         'div',
         { className: 'graphs-bar' },
@@ -262,13 +281,14 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
       el(
         'div',
         { className: 'foil-uses' },
-        button('Duplicate', () => pick(fromLibrary(library.add(current.name, contour, current.foil && !isReady(current.foil) ? null : ownOf(current))))),
-        button('Save .dat', () => download(current, 'airfoil.dat', datFile(current.name, contour), 'text/plain')),
+        discard,
+        button('Duplicate', () => pick(fromLibrary(library.add(current.name, contour, ownOf(current) ?? readyCopy())))),
+        button('Download .dat', () => download(current, 'airfoil.dat', datFile(current.name, contour), 'text/plain'), 'Points for XFLR5 and other programs'),
         remove,
       ),
       el('h3', {}, 'On the airplane'),
       uses,
-      progress,
+      flying,
       el('h3', {}, 'Shape'),
       el('div', { className: 'trial foil-shape' }, ...shape.map((control) => control.element)),
       facts,
@@ -302,18 +322,37 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
       const known = [...found, ...library.foils.flatMap((foil) => foil.airfoil ?? [])];
       if (!known.some((one) => isSameAirfoil(one, airfoil))) found.push(airfoil);
     }
-    return found.map(fromAirfoil);
+    // A design can carry an older version of an airfoil from the list.
+    const names = new Set(library.foils.map((foil) => foil.name));
+    return found.map(fromAirfoil).map((source) => (names.has(source.name) ? { ...source, name: `${source.name} (older)` } : source));
   }
   const all = () => [...mine(), ...foreign(), ...ready()];
-  const isCurrent = (source: Source) =>
-    current.foil ? current.foil === source.foil : !source.foil && !!source.airfoil && !!current.airfoil && isSameAirfoil(source.airfoil, current.airfoil);
+  const isSame = (a: Source, b: Source) =>
+    a.foil || b.foil ? a.foil === b.foil : a.airfoil !== null && b.airfoil !== null && isSameAirfoil(a.airfoil, b.airfoil);
+  const isCurrent = (source: Source) => isSame(source, current);
   function ofPart(part: FoilPart): Source {
     const airfoil = store.design[part]?.airfoil ?? store.design.wing.airfoil;
-    const foil = library.foils.find((one) => one.airfoil && isSameAirfoil(one.airfoil, airfoil));
-    return foil ? fromLibrary(foil) : fromAirfoil(airfoil);
+    return all().find((source) => source.airfoil && isSameAirfoil(source.airfoil, airfoil))!;
   }
   /** A copy of an airfoil that has polars does not need new ones. */
   const ownOf = ({ airfoil }: Source) => (airfoil && typeof airfoil === 'object' ? airfoil : null);
+  /** The same for an airfoil from the table. Its polars are as good as computed ones. */
+  function readyCopy(): OwnAirfoil | null {
+    const { airfoil } = current;
+    if (typeof airfoil !== 'string') return null;
+    const table = tableOf(airfoil);
+    const read = (key: 'cl' | 'cd' | 'cm') => table.map((row) => row.map((values) => values![key]));
+    return { name: current.name, upper: [...current.contour.upper], lower: [...current.contour.lower], cl: read('cl'), cd: read('cd'), cm: read('cm') };
+  }
+  const isChanged = () => current.foil !== null && !isSaved(current.foil);
+
+  /** The airfoil to compare with. The shape before the changes is there only as long as there are some. */
+  function rivalOf(): Source | null {
+    if (versusWhat !== 'before') return versusWhat;
+    const { foil } = current;
+    if (!foil || isSaved(foil)) return isMoving ? { ...current, name: 'Before' } : null;
+    return foil.airfoil ? { ...fromAirfoil(foil.airfoil), name: 'Saved' } : (origins.get(foil) ?? null);
+  }
 
   function pick(source: Source): void {
     current = source;
@@ -321,10 +360,17 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
     isMoving = false;
     chosen = null;
     problem.hidden = true;
-    if (compared && isCurrent(compared)) compared = null;
+    picture = null; // the air of another airfoil would hang around this one
+    library.open(current.foil);
     showAll();
     paint();
     view();
+  }
+
+  /** A new airfoil from somewhere else is saved right away, nobody has to press anything. */
+  function create(name: string, made: Contour): void {
+    pick(fromLibrary(library.add(name, made)));
+    void saveCurrent();
   }
 
   function complain(text: string): void {
@@ -338,26 +384,34 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
     contour = change();
     isMoving = true;
     showShape();
-    paint();
+    paint(true);
   }
 
-  /** The end of a move. An airfoil from the list stays as it is, and the user gets a copy. */
+  /** The end of a move. */
   function settle(): void {
     if (!isMoving) return;
     isMoving = false;
-    if (isSameShape(contour, current.contour)) return;
-    const before = current.contour;
-    if (current.foil) library.reshape(current.foil, contour);
-    else {
-      compared ??= current;
-      const wanted = library.foils.some((foil) => foil.name === current.name) || typeof current.airfoil === 'string' ? `My ${current.name}` : current.name;
-      const made = library.add(wanted, contour);
-      current = fromLibrary(made);
+    change(contour);
+  }
+
+  /** Changes the drawing for good. An airfoil from the list stays as it is, and the user gets a copy. */
+  function change(next: Contour): void {
+    const before = current;
+    contour = next;
+    if (!isSameShape(next, before.contour)) {
+      if (before.foil) library.reshape(before.foil, next);
+      else {
+        const copy = library.add(typeof before.airfoil === 'string' ? `My ${before.name}` : before.name, next);
+        origins.set(copy, before);
+        current = fromLibrary(copy);
+        library.open(copy);
+      }
+      const history = historyOf(current.foil!);
+      history.past.push(before.contour);
+      history.future = [];
     }
-    const history = historyOf(current.foil!);
-    history.past.push(before);
-    history.future = [];
     refresh();
+    paint();
   }
 
   function historyOf(foil: LibraryFoil) {
@@ -381,7 +435,8 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
   function refresh(): void {
     if (element.hidden) return;
     if (current.foil) current = library.foils.includes(current.foil) ? fromLibrary(current.foil) : ofPart('wing');
-    if (compared?.foil) compared = library.foils.includes(compared.foil) ? fromLibrary(compared.foil) : null;
+    // The other airfoil may have changed too, or it is not there any more.
+    if (versusWhat && versusWhat !== 'before') versusWhat = all().find((source) => isSame(source, versusWhat as Source)) ?? 'before';
     if (!isMoving) contour = current.contour;
     showAll();
     view();
@@ -397,19 +452,59 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
     showPolars();
     if (document.activeElement !== name) name.value = current.name;
     name.disabled = remove.disabled = !current.foil;
-    note.textContent = current.foil
-      ? library.isKept ? 'Saved in this browser.' : 'This browser did not save it. Keep it as .dat.'
-      : 'Change it and your copy appears in My airfoils.';
+    showState();
     const history = current.foil && historyOf(current.foil);
     undo.disabled = !history || history.past.length === 0;
     redo.disabled = !history || history.future.length === 0;
     const options = all();
     versus.replaceChildren(
       el('option', { value: '' }, 'Nothing'),
+      el('option', { value: 'before' }, current.foil?.airfoil ? 'Last saved' : 'Original'),
       ...options.flatMap((source, i) => (isCurrent(source) ? [] : [el('option', { value: String(i) }, source.name)])),
     );
-    const place = options.findIndex((source) => compared && (compared.foil ? source.foil === compared.foil : !source.foil && isSameAirfoil(source.airfoil!, compared.airfoil!)));
-    versus.value = place === -1 ? '' : String(place);
+    const chosen = versusWhat;
+    versus.value = chosen === 'before' ? 'before' : chosen === null || isCurrent(chosen) ? '' : String(options.findIndex((source) => isSame(source, chosen)));
+  }
+
+  /** What is saved, what flies and what is wrong. One place for all of it. */
+  function showState(): void {
+    const { foil } = current;
+    const parts = PARTS.filter((part) => store.design[part] && current.airfoil && isSameAirfoil(store.design[part].airfoil, current.airfoil));
+    const count = foil ? foil.rows.filter((row) => row !== null).length : 0;
+    const isReady = count === REYNOLDS.length;
+    const isSaving = foil !== null && library.isSaving(foil);
+    const polarsText = isReady ? '' : `, polars ${count} of ${REYNOLDS.length}…`;
+    const isBroken = foil !== null && foil.problem !== '';
+    save.disabled = !isChanged() || isSaving;
+    save.textContent = isSaving ? 'Saving…' : foil && !isChanged() ? 'Saved ✓' : 'Save';
+    discard.disabled = !isChanged() || !foil?.airfoil;
+    status.textContent = !foil
+      ? typeof current.airfoil === 'string' ? 'Ready made' : 'Only in this airplane'
+      : !isChanged() ? (parts.length > 0 ? `Saved, on the ${parts.join(' and ')}` : 'Saved, not on the airplane')
+      : isBroken ? 'Not saved, it cannot fly'
+      : isSaving ? `Saving${polarsText}`
+      : `Not saved${polarsText}`;
+    status.classList.toggle('caution', isBroken);
+    note.classList.toggle('caution', isBroken);
+    note.textContent = !foil
+      ? 'Change it and your own copy appears in the list.'
+      : !library.isKept ? 'This browser does not keep airfoils. Download it as .dat.'
+      : isBroken ? reasonOf(foil).join(' ')
+      : isChanged() ? (foil.airfoil ? 'The changes are only in the drawing.' : 'A new drawing.')
+      : weaknessOf();
+    flying.textContent = isChanged() && parts.length > 0 ? `The ${parts.join(' and ')} ${parts.length > 1 ? 'fly' : 'flies'} with the last saved shape.` : '';
+  }
+
+  const troubles = new WeakMap<Contour, Loss | null>();
+  /** Why the drawing cannot fly, in words. */
+  function reasonOf(foil: LibraryFoil): string[] {
+    if (!foil.problem.startsWith(NO_FLOW)) return [`${foil.problem}.`];
+    if (!troubles.has(foil.contour)) troubles.set(foil.contour, troubleOf(foil.contour));
+    const trouble = troubles.get(foil.contour);
+    return [
+      `${foil.problem}.`,
+      trouble ? `The air probably comes off ${placeText(trouble)} or sooner and does not return. Make it smoother there.` : 'Try a smoother shape.',
+    ];
   }
 
   function showList(): void {
@@ -422,7 +517,9 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
       const icon = el('span', { className: 'foil-icon' });
       icon.innerHTML = foilIcon(outlineOfContour(source.contour), 44, 14);
       const choice = button('', () => pick(source));
-      choice.append(icon, el('span', { className: 'foil-name' }, source.name), el('span', { className: 'foil-used' }, used.join(', ')));
+      const isDraft = source.foil !== null && !isSaved(source.foil);
+      const draft = source.foil && library.isSaving(source.foil) ? 'saving…' : 'not saved';
+      choice.append(icon, el('span', { className: 'foil-name' }, source.name), el('span', { className: isDraft ? 'foil-used caution' : 'foil-used' }, isDraft ? draft : used.join(', ')));
       choice.ariaCurrent = String(isCurrent(source));
       return choice;
     };
@@ -448,33 +545,37 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
   }
 
   /** Asks for the flow. The outline changes at once, the air follows. */
-  function paint(): void {
+  function paint(isOnTheWay = false): void {
     draw();
-    painter.request({ contour, air: { reynolds, critical }, alpha: degToRad(alpha) });
+    painter.request({ contour, air: { reynolds, critical }, alpha: degToRad(alpha), isMoving: isOnTheWay });
+    isLastMoving = isOnTheWay;
     element.classList.add('is-late');
   }
+  let isLastMoving = false;
   const painter = new FoilPainter((next) => {
     if (element.hidden) return;
+    // On the way only the quick search is done. When it finds nothing, the old picture stays pale until the end of the move.
+    if ((isLastMoving || painter.isBusy) && (!next || isLost(next))) return;
     picture = next;
     element.classList.toggle('is-late', painter.isBusy);
     draw();
-    if (pressure) pressure.element.style.visibility = picture ? '' : 'hidden'; // keeps its place
     if (!picture) {
       numbers.replaceChildren();
-      words.textContent = 'No steady flow was found at this angle.';
-      caution.textContent = 'The airfoil is most likely stalled.';
+      [words.textContent, caution.textContent] = ['The flow could not be computed.', ''];
       return;
     }
-    const { cl, cd, cm } = picture.result;
+    const { cl, cd, cm } = isLost(picture) ? { cl: NaN, cd: NaN, cm: NaN } : picture.result;
+    const show = (value: number, decimals: number) => (Number.isNaN(value) ? '?' : value.toFixed(decimals));
     numbers.replaceChildren(
       ...pairs([
-        ['Lift, cl', cl.toFixed(3)],
-        ['Drag, cd', cd.toFixed(4)],
-        ['Lift / drag', (cl / cd).toFixed(0)],
-        ['Moment, cm', cm.toFixed(3)],
+        ['Lift, cl', show(cl, 3)],
+        ['Drag, cd', show(cd, 4)],
+        ['Lift / drag', show(cl / cd, 0)],
+        ['Moment, cm', show(cm, 3)],
       ]),
     );
-    const report = describe(picture);
+    scale.hidden = isLost(picture);
+    const report = isLost(picture) ? describeLost(picture) : describe(picture);
     words.textContent = report.sentences.join(' ');
     caution.textContent = report.caution;
     const spec = pressureChart(picture);
@@ -494,7 +595,8 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
   function draw(): void {
     const width = Math.floor(drawing.clientWidth);
     if (width === 0) return;
-    air.innerHTML = foilDrawing(outlineOfContour(contour), picture, degToRad(alpha), width, compared && outlineOfContour(compared.contour));
+    const rival = rivalOf();
+    air.innerHTML = foilDrawing(outlineOfContour(contour), picture, degToRad(alpha), width, rival && outlineOfContour(rival.contour));
     showHandles();
   }
 
@@ -507,11 +609,11 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
   function showHandles(): void {
     const width = Math.floor(drawing.clientWidth);
     if (width === 0) return;
-    const { height: tall, at } = placement(degToRad(alpha), width);
+    const { height: tall, at } = placed();
     const found = points();
     // The elements stay during a move. A browser forgets a finger when the element under it is replaced.
-    if (handles.dataset.for !== `${width} ${pointCount}`) {
-      handles.dataset.for = `${width} ${pointCount}`;
+    if (handles.dataset.for !== `${width} ${tall} ${pointCount}`) {
+      handles.dataset.for = `${width} ${tall} ${pointCount}`;
       const knob = tag('circle', { r: 16, fill: 'transparent' }) + tag('circle', { r: 5, class: 'knob' });
       handles.innerHTML = tag('svg', { width, height: tall, viewBox: `0 0 ${width} ${tall}` }, ...found.map((point) => tag('g', { tabindex: 0, role: 'slider', 'aria-label': nameOf(point) }, knob)));
     }
@@ -527,28 +629,30 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
     if (document.activeElement !== height || isMoving) height.value = point ? (100 * point.z).toFixed(2) : '';
   }
 
-  let grip: { last: number; by: number } | null = null;
+  const placed = () => placement(degToRad(alpha), Math.floor(drawing.clientWidth), outlineOfContour(contour));
+  /** During a move the drawing may shrink to keep everything visible. The pointer is still read as at the start of the move. */
+  let grip: { last: number; by: number; start: Placement } | null = null;
   const placeOf = ({ clientX, clientY }: PointerEvent): Point => {
     const box = drawing.getBoundingClientRect();
     return [clientX - box.left, clientY - box.top];
   };
-  const up = (event: PointerEvent) => placement(degToRad(alpha), Math.floor(drawing.clientWidth)).from(...placeOf(event))[1];
   handles.onpointerdown = (event) => {
     if (event.button !== 0) return;
     const [px, py] = placeOf(event);
-    const { at } = placement(degToRad(alpha), Math.floor(drawing.clientWidth));
+    const start = placed();
+    const { at } = start;
     const near = points()
       .map((point) => ({ ...point, far: Math.hypot(at(point.x, point.z)[0] - px, at(point.x, point.z)[1] - py) }))
       .sort((a, b) => a.far - b.far)[0];
     if (near.far > REACH) return;
     chosen = { side: near.side, index: near.index };
-    grip = { last: up(event), by: 0 };
+    grip = { last: start.from(px, py)[1], by: 0, start };
     handles.setPointerCapture(event.pointerId);
     showHandles();
   };
   handles.onpointermove = (event) => {
     if (!grip || !chosen) return;
-    const now = up(event);
+    const now = grip.start.from(...placeOf(event))[1];
     grip.by += (now - grip.last) * (event.shiftKey ? FINE : 1);
     grip.last = now;
     const { side, index } = chosen;
@@ -612,25 +716,27 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
 
   function rows(): (Row | null)[] {
     if (critical !== CALM_AIR) return other?.rows ?? REYNOLDS.map(() => null);
-    if (current.foil && !isReady(current.foil)) return [...current.foil.rows];
+    if (isChanged()) return [...current.foil!.rows];
     return tableOf(current.airfoil!);
   }
 
   function showPolars(): void {
     const all = rows();
     const done = all.filter((row) => row !== null).length;
-    const failed = critical === CALM_AIR ? (current.foil?.problem ?? '') : trouble;
+    const isRough = critical !== CALM_AIR;
     const isDone = done === all.length;
-    progress.textContent = failed ? `No polars. ${failed}.` : isDone ? borrowedText() : `Computing polars, ${done} of ${all.length}…`;
+    progress.textContent = !isRough || isDone ? '' : trouble ? `No polars. ${trouble}.` : `Computing polars for this air, ${done} of ${all.length}…`;
     saveCsv.disabled = !isDone;
+    showState();
     showUses();
     // The old curves stay pale until there are new ones.
     charts.classList.toggle('waits', done === 0);
-    const rival = compared?.airfoil ?? null;
+    const other = rivalOf();
+    const rival = other?.airfoil ? { name: other.name, rows: tableOf(other.airfoil) } : null;
     const column = REYNOLDS.indexOf(reynolds);
-    showSummary(all[column], rival && tableOf(rival)[column]);
+    showSummary(all[column], rival && { name: rival.name, row: rival.rows[column] });
     if (done === 0) return;
-    const specs = polarCharts(all, reynolds, rival && { name: compared!.name, rows: tableOf(rival) });
+    const specs = polarCharts(all, reynolds, rival);
     if (polars.length > 0) polars.forEach((box, i) => box.change(specs[i]));
     else {
       polars = specs.map((spec) => chart(spec, owner));
@@ -639,15 +745,20 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
     }
   }
 
-  /** Where the airplane flies with a polar that does not belong there. */
-  function borrowedText(): string {
-    const own = critical === CALM_AIR ? ownOf(current) : null;
-    const slow = own ? borrowedAt(own) : [];
-    return slow.length === 0 ? '' : `No steady flow up to Reynolds ${thousands(slow[slow.length - 1])}. The airplane uses the next polar there, which is too good.`;
+  /** What is wrong with the numbers of a saved airfoil. */
+  function weaknessOf(): string {
+    const own = ownOf(current);
+    if (!own) return '';
+    if (isAlwaysStalled(own)) return 'The air is off at every angle, so its numbers are only rough.';
+    const { slower, faster } = borrowedAt(own);
+    return [
+      slower.length > 0 ? `No steady flow up to Reynolds ${thousands(slower[slower.length - 1])}. The airplane uses the next polar there, which is too good.` : '',
+      faster.length > 0 ? `No steady flow from Reynolds ${thousands(faster[0])} up. The airplane uses the last polar there.` : '',
+    ].join(' ').trim();
   }
 
-  function showSummary(row: Row | null, rival: Row | null): void {
-    const [ours, theirs] = [row, rival].map((one) => one && summaryOf(one));
+  function showSummary(row: Row | null, rival: { name: string; row: Row } | null): void {
+    const [ours, theirs] = [row, rival?.row ?? null].map((one) => one && summaryOf(one));
     type Summary = NonNullable<ReturnType<typeof summaryOf>>;
     const lines: [string, (found: Summary) => string][] = [
       ['Most lift', ({ mostLift }) => `${mostLift.cl.toFixed(2)} at ${signed(mostLift.alpha, 0)}°`],
@@ -656,33 +767,98 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
       ['No lift at', ({ zeroLift }) => (zeroLift ? `${signed(zeroLift.alpha, 1)}°` : '?')],
       ['Moment', ({ zeroLift }) => (zeroLift ? signed(zeroLift.cm, 3) : '?')],
     ];
-    const cells = (read: (found: Summary) => string) => [ours, ...(rival ? [theirs] : [])].map((found) => el('td', {}, found ? read(found) : ''));
+    const cells = (read: (found: Summary) => string) => [ours, ...(rival ? [theirs] : [])].map((found) => el('td', {}, found ? read(found) : row ? 'none' : ''));
     summary.replaceChildren(
-      el('thead', {}, el('tr', {}, el('th', {}, `Re ${thousands(reynolds)}`), el('th', {}, rival ? 'This' : ''), ...(rival ? [el('th', {}, compared!.name)] : []))),
+      el('thead', {}, el('tr', {}, el('th', {}, `Re ${thousands(reynolds)}`), el('th', {}, rival ? 'This' : ''), ...(rival ? [el('th', {}, rival.name)] : []))),
       el('tbody', {}, ...lines.map(([label, read]) => el('tr', {}, el('th', {}, label), ...cells(read)))),
     );
   }
 
   function showUses(): void {
     const parts = PARTS.filter((part) => store.design[part] !== null);
-    if (uses.childElementCount !== parts.length) uses.replaceChildren(...parts.map((part) => button('', () => use(part))));
+    if (uses.childElementCount !== parts.length) uses.replaceChildren(...parts.map((part) => button('', () => void use(part))));
     parts.forEach((part, i) => {
       const control = uses.children[i] as HTMLButtonElement;
-      const isUsed = current.airfoil !== null && isSameAirfoil(store.design[part]!.airfoil, current.airfoil);
+      const isUsed = !isChanged() && current.airfoil !== null && isSameAirfoil(store.design[part]!.airfoil, current.airfoil);
       control.textContent = isUsed ? `On the ${part} ✓` : `Use on the ${part}`;
-      control.disabled = isUsed || (current.foil !== null && !isReady(current.foil));
-      control.onclick = () => use(part);
+      control.disabled = isUsed;
+      control.title = isChanged() ? 'Saves the changes first' : '';
     });
   }
 
-  function use(part: FoilPart): void {
-    const target = store.design[part];
-    if (target && current.airfoil) store.commit({ ...store.design, [part]: { ...target, airfoil: current.airfoil } });
+  /** Saves the drawing, or says why it cannot be done. The user can do something else in the meantime. */
+  async function saveCurrent(): Promise<boolean> {
+    settle();
+    const { foil } = current;
+    if (!foil || (await library.save(foil))) return true;
+    if (element.hidden || !foil.problem) return false;
+    if (current.foil === foil) await explain(foil);
+    else {
+      problem.replaceChildren(`${foil.name} was not saved, it cannot fly. `, button('Show it', () => pick(fromLibrary(foil))));
+      problem.hidden = false;
+    }
+    return false;
   }
 
-  function close(): void {
+  async function explain(foil: LibraryFoil): Promise<void> {
+    const parts = PARTS.filter((part) => foil.airfoil && store.design[part] && isSameAirfoil(store.design[part].airfoil, foil.airfoil));
+    const answer = await ask(
+      `${foil.name} cannot be used like this`,
+      [
+        reasonOf(foil).join(' '),
+        'Without a steady flow there is no polar, and without a polar the airplane cannot fly with it.',
+        `The drawing stays in the list.${parts.length > 0 ? ` The ${parts.join(' and ')} ${parts.length > 1 ? 'keep' : 'keeps'} the last saved shape.` : ''}`,
+      ],
+      [['stay', 'Keep editing'], ...(foil.airfoil ? [['back', 'Back to the saved shape'] as const] : [])],
+    );
+    if (answer === 'back' && foil.airfoil && current.foil === foil) change(contourOf(foil.airfoil));
+  }
+
+  async function use(part: FoilPart): Promise<void> {
     settle();
+    const wanted = current;
+    if (!(await saveCurrent())) return;
+    const target = store.design[part];
+    const airfoil = wanted.foil?.airfoil ?? wanted.airfoil;
+    if (target && airfoil) store.commit({ ...store.design, [part]: { ...target, airfoil } });
+  }
+
+  /**
+   * Before leaving asks what to do with the changes, because the airplane does not have them. A save that
+   * already runs goes on without the screen, so the second press of the button leaves at once.
+   */
+  async function leave(): Promise<void> {
+    settle();
+    const visit = visits;
+    const { foil } = current;
+    if (foil && isChanged() && foil.problem) {
+      const answer = await ask(
+        `${foil.name} is not saved`,
+        [reasonOf(foil).join(' '), 'The airplane will not get this shape. The drawing stays in the list.'],
+        [['stay', 'Keep editing'], ['leave', 'Leave anyway']],
+      );
+      if (answer !== 'leave') return;
+    } else if (foil && isChanged() && !library.isSaving(foil)) {
+      const part = openedFor && store.design[openedFor] && !(foil.airfoil && isSameAirfoil(store.design[openedFor]!.airfoil, foil.airfoil)) ? openedFor : null;
+      const answer = await ask(
+        `Save ${foil.name}?`,
+        ['The airplane gets only saved airfoils. The drawing stays in the list either way.'],
+        [...(part ? [['use', `Save and use on the ${part}`] as const] : []), ['save', part ? 'Only save' : 'Save'], ['leave', 'Not now']],
+      );
+      if (answer === null) return;
+      if (answer === 'save' && !(await saveCurrent())) return;
+      if (answer === 'use') {
+        await use(part!);
+        if (isChanged()) return;
+      }
+    }
+    if (visit === visits && !element.hidden) close();
+  }
+  let visits = 0;
+
+  function close(): void {
     element.hidden = true;
+    library.open(null);
     painter.stop();
     other?.stop();
     other = null;
@@ -690,9 +866,14 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
     onEdit();
   }
   document.addEventListener('keydown', (event) => {
-    if (element.hidden) return;
-    if (event.key === 'Escape') close();
-    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'z') return;
+    if (element.hidden || document.querySelector('dialog[open]')) return;
+    if (event.key === 'Escape') void leave();
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    if (event.key.toLowerCase() === 's') {
+      event.preventDefault();
+      void saveCurrent();
+    }
+    if (event.key.toLowerCase() !== 'z') return;
     if (event.target instanceof HTMLInputElement && event.target.type === 'text') return;
     event.preventDefault();
     if (event.shiftKey) travel('future', 'past');
@@ -702,10 +883,12 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
   return {
     element,
     open(part, level) {
+      visits++;
       element.hidden = false;
       element.scrollTop = 0;
       back.focus();
       picture = null;
+      openedFor = part;
       hint.textContent = level ? `The wing flies at Reynolds ${thousands(level)} in level flight.` : '';
       if (level) {
         const distance = (value: number) => Math.abs(Math.log(value / level));
@@ -778,8 +961,10 @@ function polarCharts(rows: readonly (Row | null)[], reynolds: number, rival: { n
     if (rival) computed.push({ name: rival.name, color: 'quiet', isDashed: true, points: curve(rival.rows[chosen]) });
     return computed.filter(({ points }) => points.some((point) => point !== null));
   };
+  const least = Math.min(...near.flatMap((index) => (rows[index] ?? []).flatMap((values) => values?.cd ?? [])));
+  const most = Number.isFinite(least) ? Math.max(MOST_DRAG, TIMES_LEAST_DRAG * least) : MOST_DRAG;
   return [
-    { title: 'Polar', x: 'cd', y: 'cl', fromZero: true, lines: lines((_, { cl, cd }) => (cd > MOST_DRAG ? null : [cd, cl])) },
+    { title: 'Polar', x: 'cd', y: 'cl', fromZero: true, lines: lines((_, { cl, cd }) => (cd > most ? null : [cd, cl])) },
     { title: 'Lift', x: 'angle [°]', y: 'cl', lines: lines((alpha, { cl }) => [alpha, cl]) },
     { title: 'Moment', x: 'angle [°]', y: 'cm', lines: lines((alpha, { cm }) => [alpha, cm]) },
   ];

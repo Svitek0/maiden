@@ -32,6 +32,21 @@ export function path(points: readonly (Point | null)[], isClosed = false): strin
   return steps.join('') + (isClosed ? 'Z' : '');
 }
 
+/** A smooth curve through all the points (Catmull and Rom): in each of them it goes along the line between its neighbours. */
+export function smoothPath(points: readonly Point[], isClosed = false): string {
+  const last = points.length - 1;
+  const slope = (i: number, axis: 0 | 1) => {
+    const [before, after] = [Math.max(0, i - 1), Math.min(last, i + 1)];
+    return (points[after][axis] - points[before][axis]) / (after - before);
+  };
+  const steps = points.slice(1).map((end, i) => {
+    const start = points[i];
+    const numbers = [start[0] + slope(i, 0) / 3, start[1] + slope(i, 1) / 3, end[0] - slope(i + 1, 0) / 3, end[1] - slope(i + 1, 1) / 3, ...end];
+    return `C${numbers.map(round).join(' ')}`;
+  });
+  return `M${points[0].map(round).join(' ')}${steps.join('')}${isClosed ? 'Z' : ''}`;
+}
+
 /** The whole drawing. `width` and `height` are also its own units. */
 export const svg = (width: number, height: number, title: string, ...children: string[]): string =>
   tag(

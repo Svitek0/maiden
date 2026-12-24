@@ -1,5 +1,5 @@
 import { type Contour, REYNOLDS } from '../core/airfoils.ts';
-import type { FoilPicture } from '../core/foil/picture.ts';
+import type { FoilPicture, LostPicture } from '../core/foil/picture.ts';
 import type { PolarRow } from '../core/foil/polar.ts';
 import type { FoilReply, FoilRequest } from './foil.worker.ts';
 
@@ -10,9 +10,10 @@ export class FoilPainter {
   #worker: Worker | null = null;
   #isBusy = false;
   #waiting: FoilRequest | null = null;
-  readonly #onPicture: (picture: FoilPicture | null) => void;
+  readonly #onPicture: (picture: FoilPicture | LostPicture | null) => void;
 
-  constructor(onPicture: (picture: FoilPicture | null) => void) {
+  /** Null comes only when the calculation itself broke. */
+  constructor(onPicture: (picture: FoilPicture | LostPicture | null) => void) {
     this.#onPicture = onPicture;
   }
 
@@ -21,7 +22,7 @@ export class FoilPainter {
     return this.#isBusy;
   }
 
-  request(request: FoilRequest & { alpha: number }): void {
+  request(request: Extract<FoilRequest, { alpha: number }>): void {
     if (this.#isBusy) this.#waiting = request;
     else this.#send(request);
   }
@@ -39,7 +40,7 @@ export class FoilPainter {
 
   #create(): Worker {
     const worker = start();
-    const done = (picture: FoilPicture | null) => {
+    const done = (picture: FoilPicture | LostPicture | null) => {
       const next = this.#waiting;
       [this.#isBusy, this.#waiting] = [false, null];
       if (next) this.#send(next);
