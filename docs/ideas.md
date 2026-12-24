@@ -38,3 +38,11 @@ Grafy, model ploch a list návrhu jsou hotové ve fázi 8.
 - Otevřít letadlo ze stránky Validation rovnou v editoru.
 - Vlastní adresa stránky (`#validation`), aby se na ni dalo odkázat z článku.
 - Srovnání bočních derivací a kmitání, až bude projekt se stabilitní analýzou (T7).
+
+## Profily
+
+- Knihovna vlastních profilů. Teď žije profil jen v návrhu, na kterém je, nebo v souboru `.dat`.
+- Import z XFLR5 vezme přesný tvar profilu ze souboru místo nejbližšího z tabulky.
+- Turbulátor: přechod vynucený na zvoleném místě.
+- Klapka na profilu a její vliv na odtržení.
+- Obrácená úloha: zadat rozložení tlaku a dostat tvar.

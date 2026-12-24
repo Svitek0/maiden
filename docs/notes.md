@@ -943,3 +943,29 @@ Napsané 2026-12-24 dřív, než existoval první výsledek.
 | dvakrát jemnější panely | cl 1 %, cd 2 % |
 
 NeuralFoil je neuronová síť naučená na XFOILu, takže proti němu stačí medián. Když některý bod nevyjde, patří do seznamu slabých míst, tolerance se nemění.
+
+## 2026-12-24: fáze 9, vlastní výpočet profilů
+
+**Co vyšlo.** Proti XFOILu z projektu `letadlo.xfl` se pod odtržením liší cl nejvýš o 0,002 a cd o 0,2 %. Za odtržením o 0,042 a 9,7 %, obojí těsně v toleranci. Tabulky: [validation-airfoil.md](validation-airfoil.md) a [validation-neuralfoil.md](validation-neuralfoil.md). Žádná tolerance se neměnila.
+
+### Slepé uličky
+
+- **Newton skákal kolem přechodu.** Asi 8 % úhlů nemělo řešení. Zkoušel jsem tlumit krok, nepomohlo. Příčina: velikost vln v místě přechodu má jako funkce polohy tvar pily, jeden zub na panel. Newton skákal mezi dvěma zuby pořád dokola. Teď se v takovém případě přechod podrží na místě (pak Newton doběhne asi ve 4 krocích) a jeho poloha se hledá půlením.
+- **Skok na jiný úhel.** U odtržení skok ze 4° na 15° často řešení nenašel, i když existuje, a hledání trvalo přes 3 s. Po stupních to trvá půl sekundy a vyjde totéž co v poláře.
+- **Ostrá odtoková hrana.** Na ní se obě strany potkají a jedna rovnice tam chybí. Rychlost dopočítaná ze sousedních panelů dala skoro singulární soustavu a hodně profilů nemělo řešení. Pomohla podmínka XFOILu: těsně uvnitř hrany vzduch stojí. Zdroje z mezní vrstvy se do ní musí započítat taky. Po obou opravách vyšlo 1371 z 1380 úhlů.
+- **Rychlejší soustava rovnic.** LU rozklad po čtyřech sloupcích naráz je 1,8krát rychlejší. První verze při prohazování řádků míchala hotové a rozdělané řádky a dávala špatné výsledky. Nová se od původní liší o 1e-13.
+
+### Slabá místa
+
+- **Deska.** Schubauer a Skramstad naměřili přechod v klidném vzduchu při Re 2,8 až 3,9 milionu. Přesná Blasiova vrstva s naší rovnicí vln to splní, celý řešič dá 4,0. Vzorec pro tření je totiž u desky o 3 % níž než přesná hodnota. Vzorec je z článku, tak zůstal.
+- **Clark Y při 0° a Re 100 000.** S dvakrát jemnějšími panely se cl změní o 1,5 %, dovolené je 1 %. Vrstva se tam odtrhne a přilne až těsně před hranou.
+- **Časný přechod při 6° a Re 500 000** (E387, E186). Odpor je až o polovinu větší než v NeuralFoilu. XFOIL na tyhle body nemáme, nevím tedy, kdo je blíž.
+- **Za odtržením** je to jen odhad, stejně jako v XFOILu. Obrazovka to píše přímo u čísel.
+
+### Vlastní profil na letadle
+
+- Uloží se jako 41 bodů na každé straně a tabulka cl, cd, cm pro 10 Reynoldsových čísel a 41 úhlů, stejná jako u profilů z NeuralFoilu. Zbytek aplikace tedy nepozná rozdíl. Návrh povyroste asi o 10 kB a odkaz na 5 600 znaků. Staré soubory a odkazy se čtou dál.
+- Díry v tabulce se doplní ze sousedních úhlů. Za posledním řešením se polára během 6° přelije do modelu AERODAS, který drží let po odtržení.
+- Celá tabulka trvá 6 až 8 s, počítá se v několika vláknech od Reynoldsova čísla, na kterém křídlo letí.
+- **Změna tvaru:** profil se rozloží na střední čáru a tloušťku. Každá se natáhne na výšku a posune po hloubce zvlášť, takže zůstane povaha původního profilu.
+- **Úhel odtržení** se od NeuralFoilu liší nejvýš o stupeň (NACA 2412, Clark Y a MH45, Re 100 000).

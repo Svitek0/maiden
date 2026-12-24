@@ -25,6 +25,7 @@
 
 - **Editor:** change the wing, tails, motor and battery, and see the center of gravity, static margin, stall speed and advice right away.
 - **Airflow:** streamlines around the airplane at any angle of attack, with the controls moving.
+- **Airfoils:** change the shape or open a `.dat` file. See the pressure, where the flow turns turbulent and where it separates, and put the airfoil on your airplane with its own polar.
 - **Graphs:** lift, moment, polar and glide ratio, saved as PNG or CSV.
 - **XFLR5:** opens airplanes from `.xfl` projects.
 - **Sharing:** the whole design fits in a link.
@@ -48,7 +49,8 @@ Then open http://localhost:5173. The tests run with `npm test`.
 - **Flight:** strips along the span that can stall one by one, six degrees of freedom, wind with gusts.
 - **First flight:** the same flight model, a simple pilot and random errors, repeated 200 times for every kind of error.
 - **Built with** TypeScript, [Three.js](https://threejs.org), [uPlot](https://github.com/leeoniya/uPlot) and [Vite](https://vite.dev).
-- **Airfoils:** shapes from the [UIUC Airfoil Coordinates Database](https://m-selig.ae.illinois.edu/ads/coord_database.html), polars computed with [NeuralFoil](https://github.com/peterdsharpe/NeuralFoil).
+- **Your own airfoils:** vortex panels and a boundary layer solved together, the same principle as XFOIL. Also written from scratch.
+- **Airfoils in the list:** shapes from the [UIUC Airfoil Coordinates Database](https://m-selig.ae.illinois.edu/ads/coord_database.html), polars computed with [NeuralFoil](https://github.com/peterdsharpe/NeuralFoil).
 
 ## How accurate it is
 
@@ -56,6 +58,7 @@ Then open http://localhost:5173. The tests run with `npm test`.
 | --- | --- |
 | [AeroSandbox](https://github.com/peterdsharpe/AeroSandbox), stability derivatives | within 1 %, one of them (Cnp) within 15 % |
 | XFLR5, a real 600 mm airplane | neutral point 0.1 mm apart, lift slope 2.5 % lower, controls 10 to 15 % weaker |
+| XFOIL, NACA 0012 and 4412 at Re 104 000 | before the stall lift within 0.002 and drag within 0.2 %, after it lift within 0.05 and drag within 10 % |
 | A real flight | not compared yet |
 
 The fuselage is not in the solver. A real one moves the neutral point forward, so the true static margin is smaller than the one you see.

@@ -2,7 +2,7 @@
 
 Srovnávám se dvěma jinými programy (AeroSandbox 4.2.10 a XFLR5) a s teorií. Se skutečným letem zatím srovnání není.
 
-Tabulky jsou ve [validation-vlm.md](validation-vlm.md), skutečné letadlo proti XFLR5 ve [validation-xflr5.md](validation-xflr5.md), pohyby letadla ve [validation-modes.md](validation-modes.md) a srovnání letu s editorem ve [validation-flight.md](validation-flight.md). Zapisuje je test, ne ruka.
+Tabulky jsou ve [validation-vlm.md](validation-vlm.md), skutečné letadlo proti XFLR5 ve [validation-xflr5.md](validation-xflr5.md), pohyby letadla ve [validation-modes.md](validation-modes.md) a srovnání letu s editorem ve [validation-flight.md](validation-flight.md). Vlastní výpočet profilů je proti XFOILu ve [validation-airfoil.md](validation-airfoil.md) a proti NeuralFoilu ve [validation-neuralfoil.md](validation-neuralfoil.md). Zapisuje je test, ne ruka.
 
 ## S čím se srovnává
 
@@ -45,6 +45,14 @@ Správně je otáčení kolem těžiště, volně letící letadlo se jinak neot
 - Štíhlé eliptické křídlo má eliptické rozložení vztlaku a za sebou sešikmení `2 CL / (π AR)`.
 - Křídlo a ocas všech šablon nesou dohromady jejich tíhu (do 2 %).
 - Zrcadlové letadlo dá zrcadlové výsledky a jemnější síť výsledek znatelně nezmění.
+
+## Profily
+
+- Bez tření: Žukovského profil proti přesnému řešení, vztlak do 0,5 %.
+- Mezní vrstva na desce proti Blasiovu řešení, do 1 %. Přechod na desce vychází při Re 4,0 milionu, naměřené je 2,8 až 3,9.
+- XFOIL, NACA 0012 a 4412 při Re 104 000: pod odtržením cl do 0,002 a cd do 0,2 %, za ním do 0,05 a 10 %.
+- NeuralFoil, 15 profilů: střední rozdíl cl do 0,006 a cd do 1 %. Slabá místa jsou vypsaná v tabulce.
+- Dvakrát jemnější panely změní cl do 1 %, kromě Clark Y při 0° (1,5 %).
 
 ## Pohyby letadla
 
