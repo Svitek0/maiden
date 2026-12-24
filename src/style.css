@@ -93,7 +93,7 @@ header {
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
   padding: 8px 14px;
   background: var(--sheet);
@@ -666,6 +666,20 @@ summary {
 .row > input[type='text'] {
   grid-column: 2 / -1;
   width: 100%;
+}
+
+/* Next to the label, so the list keeps its width. In the page it stands after the list, which the label belongs to. */
+.row:has(> button) > * {
+  grid-row: 1;
+}
+
+.row:has(> button) > span {
+  grid-column: 1;
+}
+
+.row > button {
+  grid-column: 1;
+  justify-self: end;
 }
 
 .row > input[type='number'] {
@@ -1477,6 +1491,133 @@ summary {
 .graphs .page-charts {
   grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
   gap: 26px 30px;
+}
+
+.foils .page-charts {
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+  gap: 26px 30px;
+  margin-top: 22px;
+}
+
+.foil-bar,
+.foil-uses,
+.foil-uses-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.foil-bar {
+  margin: 14px 0;
+}
+
+.foil-top {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 6px 40px;
+}
+
+.foil-top select {
+  grid-column: 2 / 4;
+  justify-self: start;
+}
+
+.foil-hint {
+  margin: 6px 0;
+  color: var(--quiet);
+  font-size: 12.5px;
+}
+
+.foil-drawing {
+  margin-top: 10px;
+}
+
+.foil-drawing svg {
+  display: block;
+}
+
+.foil-key {
+  margin: 0;
+  color: var(--quiet);
+  font-size: 12.5px;
+}
+
+.foil-key span {
+  margin-right: 14px;
+}
+
+.foil-key span::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  background: var(--wing);
+  border-radius: 2px;
+  opacity: 0.45;
+}
+
+.foil-key .turbulent::before {
+  background: var(--handle);
+}
+
+.foil-key .separated::before {
+  background: var(--ink);
+}
+
+.foil-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  min-height: 44px;
+  margin: 16px 0 0;
+}
+
+.foil-numbers dt {
+  color: var(--quiet);
+  font-size: 12.5px;
+}
+
+.foil-numbers dd {
+  margin: 0;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Numbers of the last angle, until the new ones come. Most of them come sooner than this starts. */
+:is(.foil-numbers, .foil-words) {
+  transition: opacity 0.1s;
+}
+
+.is-late :is(.foil-numbers, .foil-words) {
+  opacity: 0.35;
+  transition-delay: 0.25s;
+}
+
+.foil-words {
+  min-height: 40px;
+  margin: 10px 0 0;
+}
+
+.foils .caution {
+  margin: 4px 0 0;
+  color: var(--accent);
+}
+
+.foils .caution:empty {
+  display: none;
+}
+
+.foil-uses-bar {
+  justify-content: space-between;
+  margin-top: 12px;
+}
+
+.foil-uses-bar p {
+  margin: 0;
+  color: var(--quiet);
 }
 
 /* XFLR5 is drawn as points, so its mark in the legend is one too. */

@@ -1,4 +1,4 @@
-import { type AirfoilId, airfoilName, datFile } from '../core/airfoils.ts';
+import { airfoilName, contourOf, datFile } from '../core/airfoils.ts';
 import type { Design } from '../core/design.ts';
 import { type Body, isAnyControl, type SolidOptions, solidsOf } from '../core/solids.ts';
 import { stepFile } from '../core/step.ts';
@@ -82,14 +82,15 @@ export function openExport(design: Design, onSheet: () => void): void {
         : `${bodies.length} solid ${bodies.length === 1 ? 'body' : 'bodies'}: ${bodies.map(({ name }) => name).join(', ')}.`;
     step.disabled = stl.disabled = bodies.length === 0;
     gap.querySelector('input')!.disabled = !bodies.some(({ isControl }) => isControl);
-    const used = new Set((['wing', 'tail', 'fin'] as const).flatMap((key) => (design[key] ? [design[key].airfoil] : [])));
+    // An own airfoil on two parts is there twice, but it has one name.
+    const used = new Map((['wing', 'tail', 'fin'] as const).flatMap((key) => (design[key] ? [[airfoilName(design[key].airfoil), design[key].airfoil]] : [])));
     airfoils.replaceChildren(
       el('span', {}, 'Airfoil points'),
       el(
         'div',
         {},
-        ...[...used].map((id: AirfoilId) =>
-          button(`${airfoilName(id)} .dat`, () => download({ ...design, name: airfoilName(id) }, 'airfoil.dat', datFile(id), 'text/plain')),
+        ...[...used].map(([name, airfoil]) =>
+          button(`${name} .dat`, () => download({ name }, 'airfoil.dat', datFile(name, contourOf(airfoil)), 'text/plain')),
         ),
       ),
     );

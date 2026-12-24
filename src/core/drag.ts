@@ -1,5 +1,5 @@
 import { reynoldsNumber } from './air.ts';
-import { type AirfoilId, polarAt } from './airfoils.ts';
+import { type Airfoil, polarAt } from './airfoils.ts';
 import type { FuselageDesign } from './design.ts';
 import type { Mesh } from './mesh.ts';
 
@@ -10,7 +10,7 @@ import type { Mesh } from './mesh.ts';
  * Friction of the wing, tail and fin, read from the polars strip by strip.
  * `angles` is the angle at which the air meets the airfoil of every strip, without the wash of the rest.
  */
-export function surfaceDragArea(mesh: Mesh, airfoils: readonly AirfoilId[], angles: readonly number[], speed: number): number {
+export function surfaceDragArea(mesh: Mesh, airfoils: readonly Airfoil[], angles: readonly number[], speed: number): number {
   return angles.reduce((total, angle, strip) => {
     const surface = mesh.surfaceOfStrip[strip];
     const chord = mesh.chordOfStrip[strip];

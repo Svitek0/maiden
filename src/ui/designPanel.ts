@@ -1,4 +1,4 @@
-import { type AirfoilId, airfoilIds, airfoilName } from '../core/airfoils.ts';
+import { airfoilIds, airfoilName, isAirfoilId } from '../core/airfoils.ts';
 import { type Design, PART_KINDS } from '../core/design.ts';
 import { surfaceMasses } from '../core/designModel.ts';
 import { trainer } from '../core/templates.ts';
@@ -6,6 +6,7 @@ import { kgToG } from '../core/units.ts';
 import { createAbout } from './about.ts';
 import type { DesignStore } from './designStore.ts';
 import { button, el, select } from './dom.ts';
+import type { FoilPart } from './foilScreen.ts';
 import {
   aileronFields,
   elevatorField,
@@ -21,8 +22,8 @@ import {
 /** Refreshes one control after the design changed somewhere else. */
 type Update = (design: Design) => void;
 
-/** All numbers of the design. */
-export function createDesignPanel(store: DesignStore): HTMLElement {
+/** All numbers of the design. `onAirfoil` opens the screen with the airfoil of one part. */
+export function createDesignPanel(store: DesignStore, onAirfoil: (part: FoilPart) => void): HTMLElement {
   const panel = el('div', { className: 'panel' });
   const about = createAbout();
   let updates: Update[] = [];
@@ -38,7 +39,7 @@ export function createDesignPanel(store: DesignStore): HTMLElement {
       const open = new Set([...panel.querySelectorAll('details[open]')].map(({ id }) => id));
       if (updates.length === 0) open.add('wing');
       updates = [];
-      panel.replaceChildren(...build(store, design, updates), about);
+      panel.replaceChildren(...build(store, design, updates, onAirfoil), about);
       for (const group of panel.querySelectorAll('details')) group.open = open.has(group.id);
     }
     for (const update of updates) update(design);
@@ -46,9 +47,12 @@ export function createDesignPanel(store: DesignStore): HTMLElement {
   return panel;
 }
 
+/** Value of the choice that is not in the table. */
+const OWN = 'own';
+
 const hasMotor = ({ parts }: Design) => parts.some(({ kind }) => kind === 'motor');
 
-function build(store: DesignStore, design: Design, updates: Update[]): HTMLElement[] {
+function build(store: DesignStore, design: Design, updates: Update[], onAirfoil: (part: FoilPart) => void): HTMLElement[] {
   const { wing, tail, fin, parts } = design;
   const rows = (fields: Field[]) => fields.map((field) => numberRow(store, field, updates));
   const change = (edit: (design: Design) => Design) => () => store.commit(edit(store.design));
@@ -58,12 +62,21 @@ function build(store: DesignStore, design: Design, updates: Update[]): HTMLEleme
     return row('Total weight', text);
   };
   const airfoil = (part: 'wing' | 'tail' | 'fin') => {
-    const list = select(
-      airfoilIds.map((id): [AirfoilId, string] => [id, airfoilName(id)]),
-      (id) => store.commit({ ...store.design, [part]: { ...store.design[part], airfoil: id } }),
-    );
-    updates.push((design) => (list.value = design[part]?.airfoil ?? ''));
-    return row('Airfoil', list);
+    const own = el('option', { value: OWN });
+    const list = el('select', {}, own, ...airfoilIds.map((id) => el('option', { value: id }, airfoilName(id))));
+    list.onchange = () => {
+      const id = list.value;
+      if (isAirfoilId(id)) store.commit({ ...store.design, [part]: { ...store.design[part], airfoil: id } });
+    };
+    updates.push((design) => {
+      const airfoil = design[part]?.airfoil;
+      if (!airfoil) return;
+      const isOwn = typeof airfoil !== 'string';
+      own.hidden = own.disabled = !isOwn; // Safari shows hidden options, but not as a choice
+      own.textContent = isOwn ? airfoilName(airfoil) : '';
+      list.value = isOwn ? OWN : airfoil;
+    });
+    return row('Airfoil', list, button('Edit', () => onAirfoil(part), 'Shape, pressure and polars'));
   };
   /** Box that adds or removes a part. A new one starts with the shape from the trainer. */
   const toggle = (label: string, isOn: boolean, edit: (design: Design, isOn: boolean) => Design) => {

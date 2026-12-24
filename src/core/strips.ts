@@ -1,5 +1,5 @@
 import { AIR_DENSITY, AIR_VISCOSITY } from './air.ts';
-import type { AirfoilId } from './airfoils.ts';
+import type { Airfoil } from './airfoils.ts';
 import type { Airplane, LiftingSurface } from './airplane.ts';
 import { bodyToGeometry, geometryToBody } from './axes.ts';
 import type { Design } from './design.ts';
@@ -64,7 +64,7 @@ export function createStripModel(design: Design, { airfoils = 'polar' }: { airfo
     { part: wing, strips: STRIPS.wing, isInWake: airfoils === 'mean-line' },
     { part: tail, strips: STRIPS.tail, isInWake: true },
     { part: fin, strips: STRIPS.fin, isInWake: true },
-  ].flatMap(({ part, ...rest }) => (part ? [{ airfoil: part.airfoil as AirfoilId, ...rest }] : []));
+  ].flatMap(({ part, ...rest }) => (part ? [{ airfoil: part.airfoil as Airfoil, ...rest }] : []));
   // The polars know about camber, so the strips themselves have only their incidence.
   const flat = airplane.surfaces.map(
     (surface): LiftingSurface => ({

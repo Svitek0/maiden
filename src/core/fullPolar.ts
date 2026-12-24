@@ -1,4 +1,4 @@
-import { type AirfoilId, contourOf, meanLineOf, negativeStallPoint, polarAt, REYNOLDS, stallPoint } from './airfoils.ts';
+import { type Airfoil, contourOf, meanLineOf, negativeStallPoint, polarAt, REYNOLDS, stallPoint } from './airfoils.ts';
 import { thinAirfoil } from './meanLine.ts';
 import { degToRad } from './units.ts';
 
@@ -7,7 +7,7 @@ import { degToRad } from './units.ts';
 // measurements at Re 250 000 and aspect ratios from 6 up (NASA/CR-2008-215434, equations 8 to 12).
 
 export interface Section {
-  airfoil: AirfoilId;
+  airfoil: Airfoil;
   /** Of the whole surface. Air slips around the tips, so a short stalled wing has less drag. */
   aspectRatio: number;
   /**
@@ -114,7 +114,7 @@ export function stalledSection(thickness: number, aspectRatio: number): (alpha: 
   };
 }
 
-function maxThickness(airfoil: AirfoilId): number {
+function maxThickness(airfoil: Airfoil): number {
   const { upper, lower } = contourOf(airfoil);
   return Math.max(...upper.map((top, i) => top - lower[i]));
 }

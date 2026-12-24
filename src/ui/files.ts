@@ -31,8 +31,8 @@ export function recallDesign(): Design | null {
 
 const plain = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-/** Saves a file named after the design. */
-export function download({ name }: Design, ending: string, content: BlobPart, type: string): void {
+/** Saves a file named after the design or the airfoil. */
+export function download({ name }: { name: string }, ending: string, content: BlobPart, type: string): void {
   const url = URL.createObjectURL(new Blob([content], { type }));
   el('a', { href: url, download: `${plain(name) || 'design'}-${ending}` }).click();
   URL.revokeObjectURL(url);
@@ -45,7 +45,7 @@ export const downloadDesign = (design: Design): void =>
 const DENSITY = 3;
 
 /** Saves a drawing as PNG on white paper, whatever the theme of the page is. */
-export async function savePicture(design: Design, title: string, drawing: string, { width, height }: ChartSize): Promise<void> {
+export async function savePicture(owner: { name: string }, title: string, drawing: string, { width, height }: ChartSize): Promise<void> {
   const image = new Image();
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(withColors(drawing, paperColor))}`;
   await image.decode();
@@ -56,7 +56,7 @@ export async function savePicture(design: Design, title: string, drawing: string
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(image, DENSITY * margin, DENSITY * margin, DENSITY * width, DENSITY * height);
   const file = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-  if (file) download(design, `${plain(title)}.png`, file, 'image/png');
+  if (file) download(owner, `${plain(title)}.png`, file, 'image/png');
 }
 
 /** Lets the user pick a saved design or a project from XFLR5. Null when they change their mind. */

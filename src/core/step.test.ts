@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { datFile } from './airfoils.ts';
+import { contourOf, datFile } from './airfoils.ts';
 import { type SolidOptions, solidsOf, volumeOf } from './solids.ts';
 import { stepFile, text } from './step.ts';
 import { stlFile } from './stl.ts';
@@ -250,7 +250,7 @@ test('STL has millimetres, normals to the outside and the volume of the bodies',
 });
 
 test('an airfoil file goes from the upper trailing edge around the nose', () => {
-  const [name, ...rows] = datFile('clarky').trimEnd().split('\n');
+  const [name, ...rows] = datFile('Clark Y', contourOf('clarky')).trimEnd().split('\n');
   const points = rows.map((row) => row.trim().split(/\s+/).map(Number));
   expect(name).toBe('Clark Y');
   expect(points).toHaveLength(81);

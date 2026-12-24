@@ -3,16 +3,11 @@ import type { SweepPoint } from '../core/performance.ts';
 import { radToDeg } from '../core/units.ts';
 import { graphsOf } from '../workers/graphs.ts';
 import type { GraphData } from '../workers/graphs.worker.ts';
+import { chart } from './chartBox.ts';
 import { button, el } from './dom.ts';
-import { download, savePicture } from './files.ts';
+import { download } from './files.ts';
 import { describePoint, loadChartSpec, loadCsv, signed, SWEEP_CHARTS, sweepChart, sweepCsv } from './graphs.ts';
-import { type ChartSpec, frameFor, lineChart, MARGIN } from './lineChart.ts';
 import { loadTable } from './loadTable.ts';
-import { path, type Point, tag } from './svg.ts';
-
-const HEIGHT = 230;
-/** Size of a saved picture. It has three times as many pixels. */
-const PICTURE = { width: 480, height: 320 };
 
 export interface GraphsScreen {
   element: HTMLElement;
@@ -91,51 +86,6 @@ export function createGraphsScreen(onEdit: () => void): GraphsScreen {
       );
     },
   };
-}
-
-/** A chart as wide as its place. `onPick` gets the number of the nearest point under the pointer. */
-function chart(spec: ChartSpec, design: Design, onPick?: (index: number | null) => void) {
-  const host = el('div', { className: 'graph' });
-  const picture = () => savePicture(design, spec.title, lineChart(spec, PICTURE), PICTURE);
-  const element = el('section', { className: 'graph-box' }, host, button('Save PNG', () => void picture(), spec.title));
-  const { points } = spec.lines[0];
-  let size = { width: 0, height: HEIGHT };
-  let marked: number | null = null;
-
-  const place = (index: number): Point | null => {
-    const point = points[index];
-    const { x, y } = frameFor(spec, size);
-    return point && [x.at(point[0]), y.at(point[1])];
-  };
-  function mark(index: number | null): void {
-    marked = index;
-    host.querySelector('.graph-mark')?.remove();
-    const at = index === null ? null : place(index);
-    if (!at) return;
-    const line = tag('path', { d: path([[at[0], MARGIN.top], [at[0], size.height - MARGIN.bottom]]), style: 'stroke:var(--quiet)' });
-    const dot = tag('circle', { cx: at[0], cy: at[1], r: 4, style: 'fill:var(--wing)' });
-    host.firstElementChild?.insertAdjacentHTML('beforeend', tag('g', { class: 'graph-mark' }, line, dot));
-  }
-  function draw(): void {
-    const width = Math.floor(host.clientWidth);
-    if (width === 0 || width === size.width) return;
-    size = { width, height: HEIGHT };
-    host.innerHTML = lineChart(spec, size);
-    mark(marked);
-  }
-
-  if (onPick) {
-    host.onpointermove = ({ clientX, clientY }) => {
-      const box = host.getBoundingClientRect();
-      const places = points.map((_, i) => place(i));
-      // Along a line over an angle only the angle counts, on the polar both do.
-      const isPolar = spec.x === 'CD';
-      const distances = places.map((at) => (at ? Math.hypot(at[0] - clientX + box.left, isPolar ? at[1] - clientY + box.top : 0) : Infinity));
-      onPick(distances.indexOf(Math.min(...distances)));
-    };
-    host.onpointerleave = () => onPick(null);
-  }
-  return { element, draw, mark };
 }
 
 /** The same numbers for those who cannot see the charts or want to copy them. */

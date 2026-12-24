@@ -188,7 +188,7 @@ function wavesAtTrip(flow: FoilFlow, panels: Panels, trip: number, side: 0 | 1):
 }
 
 /** Corners of one side from the stagnation point to the trailing edge. */
-const sideOf = (flow: FoilFlow, corners: number, side: 0 | 1): number[] =>
+export const sideOf = (flow: FoilFlow, corners: number, side: 0 | 1): number[] =>
   side === 0
     ? Array.from({ length: flow.stagnation + 1 }, (_, i) => flow.stagnation - i)
     : Array.from({ length: corners - flow.stagnation - 1 }, (_, i) => flow.stagnation + 1 + i);
@@ -198,7 +198,7 @@ function stagnationPlace({ s }: Panels, speed: Float64Array, i: number): number 
 }
 
 /** Distances from the stagnation point along the surface and on into the wake. */
-function distancesOf(panels: Panels, wake: Wake, speed: Float64Array, stagnation: number): Float64Array {
+export function distancesOf(panels: Panels, wake: Wake, speed: Float64Array, stagnation: number): Float64Array {
   const n = panels.s.length;
   const zero = stagnationPlace(panels, speed, stagnation);
   const at = new Float64Array(n + wake.s.length);

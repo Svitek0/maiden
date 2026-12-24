@@ -1,5 +1,5 @@
 import { AIR_DENSITY, reynoldsNumber, speedForLift } from './air.ts';
-import { type AirfoilId, meanLineOf, negativeStallPoint, polarAt, stallPoint } from './airfoils.ts';
+import { type Airfoil, meanLineOf, negativeStallPoint, polarAt, stallPoint } from './airfoils.ts';
 import { flowStateOf, type FlowState, fromWindAxes, geometryToBody } from './axes.ts';
 import { neutralPoint, stabilityDerivatives } from './derivatives.ts';
 import type { Design } from './design.ts';
@@ -489,7 +489,7 @@ const MOST_STEPS = 25;
 const SETTLED = 3e-4;
 
 /** 1 past the stall, -1 past the stall with the lift pointing down, 0 while the flow is attached. */
-function sideOfStall(airfoil: AirfoilId, angle: number, reynolds: number): -1 | 0 | 1 {
+function sideOfStall(airfoil: Airfoil, angle: number, reynolds: number): -1 | 0 | 1 {
   if (angle > stallPoint(airfoil, reynolds).alpha) return 1;
   return angle < negativeStallPoint(airfoil, reynolds).alpha ? -1 : 0;
 }

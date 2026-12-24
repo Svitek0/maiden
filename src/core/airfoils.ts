@@ -4,11 +4,31 @@ import { degToRad, radToDeg } from './units.ts';
 
 // Airfoil shapes and polars. The table is made by scripts/build-polars.py with NeuralFoil.
 
+/** An airfoil from the table. */
 export type AirfoilId = keyof typeof data.airfoils;
+
+/**
+ * An airfoil of the user, computed by the solver in foil/. The design carries all of it, so files,
+ * links and workers need no list of airfoils next to the design.
+ */
+export interface OwnAirfoil {
+  name: string;
+  /** Heights at CHORD_POINTS, fractions of the chord. */
+  upper: number[];
+  lower: number[];
+  /** One row for every Reynolds number, one column for every angle, the same as in the table. */
+  cl: number[][];
+  cd: number[][];
+  cm: number[][];
+}
+
+export type Airfoil = AirfoilId | OwnAirfoil;
+
+const read = (airfoil: Airfoil): OwnAirfoil => (typeof airfoil === 'string' ? data.airfoils[airfoil] : airfoil);
 
 export const airfoilIds = Object.keys(data.airfoils) as AirfoilId[];
 export const isAirfoilId = (id: unknown): id is AirfoilId => typeof id === 'string' && Object.hasOwn(data.airfoils, id);
-export const airfoilName = (id: AirfoilId): string => data.airfoils[id].name;
+export const airfoilName = (airfoil: Airfoil): string => read(airfoil).name;
 
 /** Contour as fractions of the chord. Both sides share the same x. */
 export interface Contour {
@@ -17,21 +37,25 @@ export interface Contour {
   lower: readonly number[];
 }
 
-export function contourOf(id: AirfoilId): Contour {
-  const { upper, lower } = data.airfoils[id];
-  return { x: data.x, upper, lower };
+/** Places along the chord where every contour has its heights. */
+export const CHORD_POINTS: readonly number[] = data.x;
+/** Columns of the polars. */
+export const ALPHAS_DEG: readonly number[] = data.alphaDeg;
+
+export function contourOf(airfoil: Airfoil): Contour {
+  const { upper, lower } = read(airfoil);
+  return { x: CHORD_POINTS, upper, lower };
 }
 
 /** The usual text file with an airfoil: its name and the points from the upper trailing edge around the nose. */
-export function datFile(id: AirfoilId): string {
-  const { x, upper, lower } = contourOf(id);
+export function datFile(name: string, { x, upper, lower }: Contour): string {
   const row = (back: number, height: number) => `${back.toFixed(6)} ${height < 0 ? '' : ' '}${height.toFixed(6)}`;
   const top = x.map((back, i) => row(back, upper[i])).reverse();
-  return [airfoilName(id), ...top, ...x.slice(1).map((back, i) => row(back, lower[i + 1])), ''].join('\n');
+  return [name, ...top, ...x.slice(1).map((back, i) => row(back, lower[i + 1])), ''].join('\n');
 }
 
-export function meanLineOf(id: AirfoilId): MeanLine {
-  const { x, upper, lower } = contourOf(id);
+export function meanLineOf(airfoil: Airfoil): MeanLine {
+  const { x, upper, lower } = contourOf(airfoil);
   return { x, z: upper.map((top, i) => (top + lower[i]) / 2) };
 }
 
@@ -51,16 +75,16 @@ export interface PolarPoint {
  * Linear in alpha and in the logarithm of the Reynolds number: going from 50 to 100 thousand
  * changes the flow about as much as going from 100 to 200.
  */
-export function polarAt(id: AirfoilId, alpha: number, reynolds: number): PolarPoint {
-  const { cl, cd, cm } = data.airfoils[id];
+export function polarAt(airfoil: Airfoil, alpha: number, reynolds: number): PolarPoint {
+  const { cl, cd, cm } = read(airfoil);
   const [row, down] = locate(LOG_REYNOLDS, Math.log(reynolds));
   const [column, right] = locate(data.alphaDeg, radToDeg(alpha));
-  const read = (table: number[][]) => {
+  const at = (table: number[][]) => {
     const across = (values: number[]) => values[column] + (values[column + 1] - values[column]) * right;
     const upper = across(table[row]);
     return upper + (across(table[row + 1]) - upper) * down;
   };
-  return { cl: read(cl), cd: read(cd), cm: read(cm) };
+  return { cl: at(cl), cd: at(cd), cm: at(cm) };
 }
 
 /**
@@ -69,17 +93,17 @@ export function polarAt(id: AirfoilId, alpha: number, reynolds: number): PolarPo
  * drops by at least 5 %. Small ripples do not count, nor do the odd bends around zero lift
  * at low Reynolds numbers.
  */
-export function stallPoint(id: AirfoilId, reynolds: number): StallPoint {
+export function stallPoint(airfoil: Airfoil, reynolds: number): StallPoint {
   const [row, down] = locate(LOG_REYNOLDS, Math.log(reynolds));
-  const { cl } = data.airfoils[id];
+  const { cl } = read(airfoil);
   const [upper, lower] = [firstPeak(cl[row], 1), firstPeak(cl[row + 1], 1)];
   return mixPoints(upper, lower, down);
 }
 
 /** The same for a wing pushed down: the lowest lift before the flow separates below it. */
-export function negativeStallPoint(id: AirfoilId, reynolds: number): StallPoint {
+export function negativeStallPoint(airfoil: Airfoil, reynolds: number): StallPoint {
   const [row, down] = locate(LOG_REYNOLDS, Math.log(reynolds));
-  const { cl } = data.airfoils[id];
+  const { cl } = read(airfoil);
   return mixPoints(firstPeak(cl[row], -1), firstPeak(cl[row + 1], -1), down);
 }
 

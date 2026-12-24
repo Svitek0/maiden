@@ -1,4 +1,4 @@
-import { type AirfoilId, contourOf } from './airfoils.ts';
+import { type Airfoil, contourOf } from './airfoils.ts';
 import type { Design } from './design.ts';
 import { type DesignSurface, designSurfaces, FIN, TAIL, WING } from './designModel.ts';
 import { controlPoints, curveAt, DEGREE, knotsFor, parametersFor } from './spline.ts';
@@ -349,7 +349,7 @@ class Panel {
  * edge thinner than `thickness` opens up. It grows with the cube of the distance from the nose,
  * so the front stays as it is.
  */
-export function outlineOf(airfoil: AirfoilId, thickness: number): [back: number, height: number][] {
+export function outlineOf(airfoil: Airfoil, thickness: number): [back: number, height: number][] {
   const { x, upper, lower } = contourOf(airfoil);
   const last = x.length - 1;
   const missing = Math.max(0, thickness - (upper[last] - lower[last])) / 2;

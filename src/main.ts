@@ -1,5 +1,7 @@
 import './style.css';
+import { reynoldsNumber } from './core/air.ts';
 import type { Design } from './core/design.ts';
+import { meanChord } from './core/designModel.ts';
 import type { Mode, ModeName } from './core/modes.ts';
 import type { Deflections } from './core/vlm.ts';
 import { templates, trainer } from './core/templates.ts';
@@ -10,6 +12,7 @@ import { DesignStore } from './ui/designStore.ts';
 import { button, el, select } from './ui/dom.ts';
 import { downloadDesign, openDesign, recallDesign, rememberDesign } from './ui/files.ts';
 import { openExport } from './ui/exportDialog.ts';
+import { createFoilScreen, type FoilPart } from './ui/foilScreen.ts';
 import { createFlightScreen } from './ui/flightScreen.ts';
 import { createGraphsScreen } from './ui/graphsScreen.ts';
 import { createLogo } from './ui/logo.ts';
@@ -145,6 +148,17 @@ stage.append(tour.element);
 
 const graphsScreen = createGraphsScreen(backTo(() => graphs));
 const graphs = opener('Graphs', 'Lift, drag and moment at every angle', () => graphsScreen.open(store.design));
+/** Reynolds number of the wing in the last level flight. */
+let wingReynolds: number | null = null;
+const foilScreen = createFoilScreen(
+  backTo(() => airfoils),
+  (part, airfoil) => {
+    const target = store.design[part];
+    if (target) store.commit({ ...store.design, [part]: { ...target, airfoil } });
+  },
+);
+const editAirfoil = (part: FoilPart) => cover(() => foilScreen.open(store.design, part, wingReynolds));
+const airfoils = button('Airfoils', () => editAirfoil('wing'), 'Shape, air around it and polars');
 const sheetScreen = createSheetScreen(backTo(() => exporting));
 const exporting = button(
   'Export',
@@ -154,7 +168,7 @@ const exporting = button(
 const validationScreen = createValidationScreen(backTo(() => validation));
 const validation = opener('Validation', 'A real airplane in XFLR5 and here', () => validationScreen.open());
 
-app.append(editor, flightScreen.element, throwsScreen.element, graphsScreen.element, sheetScreen.element, validationScreen.element);
+app.append(editor, flightScreen.element, throwsScreen.element, graphsScreen.element, foilScreen.element, sheetScreen.element, validationScreen.element);
 editor.append(
   el(
     'header',
@@ -163,6 +177,7 @@ editor.append(
     fly,
     firstFlight,
     graphs,
+    airfoils,
     name,
     startFrom,
     undo,
@@ -177,7 +192,7 @@ editor.append(
     notice,
     themeButton,
   ),
-  createDesignPanel(store),
+  createDesignPanel(store, editAirfoil),
   stage,
   results.element,
 );
@@ -256,6 +271,9 @@ function play(mode: Mode | null): void {
 
 const analysis = new AnalysisClient((reply, design) => {
   results.show(reply, design);
+  const speed = 'results' in reply ? reply.results.airflow.speed : null;
+  const { rootChord, tipChord } = design.wing;
+  wingReynolds = speed && reynoldsNumber(speed, meanChord(rootChord, tipChord));
   // An older design may still have been on its way here.
   if ('results' in reply && design === store.design) tour.tell(reply.results.advice.length === 0 ? 'balanced' : 'unbalanced');
   const airflow = 'results' in reply ? reply.results.airflow : null;

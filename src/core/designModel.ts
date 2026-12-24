@@ -1,4 +1,4 @@
-import { type AirfoilId, contourOf, meanLineOf } from './airfoils.ts';
+import { type Airfoil, contourOf, meanLineOf } from './airfoils.ts';
 import type { Airplane, ControlSurface, LiftingSurface, Section } from './airplane.ts';
 import type { Design, FinDesign, TailDesign, WingDesign } from './design.ts';
 import type { Component } from './mass.ts';
@@ -15,7 +15,7 @@ export const FIN = 'Vertical tail';
 /** A surface of the design with its airfoil and mass, which the solver does not need. */
 export interface DesignSurface {
   surface: LiftingSurface;
-  airfoil: AirfoilId;
+  airfoil: Airfoil;
   arealDensity: number;
 }
 
@@ -192,7 +192,7 @@ function surfaceComponents({ surface, airfoil, arealDensity }: DesignSurface): C
 }
 
 /** Where the middle of the material is and how thick it is on average, fractions of the chord. */
-export function thicknessOf(airfoil: AirfoilId): { center: number; thickness: number } {
+export function thicknessOf(airfoil: Airfoil): { center: number; thickness: number } {
   const { x, upper, lower } = contourOf(airfoil);
   let area = 0;
   let moment = 0;

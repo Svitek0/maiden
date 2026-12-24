@@ -1,4 +1,4 @@
-import { type AirfoilId, isAirfoilId } from './airfoils.ts';
+import { type Airfoil, ALPHAS_DEG, CHORD_POINTS, isAirfoilId, REYNOLDS } from './airfoils.ts';
 import { degToRad } from './units.ts';
 import type { Vec3 } from './vec3.ts';
 
@@ -19,7 +19,7 @@ interface Panel {
   tipChord: number;
   /** Angle of the leading edge, positive when the tip is further aft. */
   sweep: number;
-  airfoil: AirfoilId;
+  airfoil: Airfoil;
   /** Mass per surface area [kg/m^2]. 1 g/dm^2 is 0.1 kg/m^2. */
   arealDensity: number;
 }
@@ -144,7 +144,9 @@ const OLD_FORMAT = 'maiden-design';
 const VERSION = 1;
 
 export function serializeDesign(design: Design): string {
-  return `${JSON.stringify({ format: FORMAT, version: VERSION, design }, null, 2)}\n`;
+  const text = JSON.stringify({ format: FORMAT, version: VERSION, design }, null, 2);
+  // An own airfoil has a thousand numbers, and they need not have a line each.
+  return `${text.replace(/\[\s+([-\d.e,\s]+?)\s+\]/g, (_, numbers: string) => `[${numbers.replace(/\s+/g, ' ')}]`)}\n`;
 }
 
 /** Reads a saved design. A file can come from anywhere, so nothing in it is trusted. */
@@ -234,8 +236,29 @@ function oneOf<T extends string>(value: unknown, options: readonly T[], path: st
   return found;
 }
 
-function airfoil(value: unknown, path: string): AirfoilId {
-  const id = object(value, path).airfoil;
-  if (!isAirfoilId(id)) throw new Error(`${path}.airfoil is not in the airfoil table`);
-  return id;
+/** One from the table, or one of the user with its shape and polars. */
+function airfoil(value: unknown, path: string): Airfoil {
+  const found = object(value, path).airfoil;
+  if (isAirfoilId(found)) return found;
+  if (typeof found !== 'object') throw new Error(`${path}.airfoil is not in the airfoil table`);
+  const own = object(found, `${path}.airfoil`);
+  const row = (values: unknown, name: string, length: number, range: Range) => {
+    if (!Array.isArray(values) || values.length !== length) throw new Error(`${path}.airfoil.${name} must have ${length} numbers`);
+    return values.map((item: unknown) => number(item, `${path}.airfoil.${name}`, range));
+  };
+  const table = (name: 'cl' | 'cd' | 'cm', range: Range) => {
+    const rows = own[name];
+    if (!Array.isArray(rows) || rows.length !== REYNOLDS.length) throw new Error(`${path}.airfoil.${name} must have ${REYNOLDS.length} rows`);
+    return rows.map((values: unknown) => row(values, name, ALPHAS_DEG.length, range));
+  };
+  const [upper, lower] = (['upper', 'lower'] as const).map((side) => row(own[side], side, CHORD_POINTS.length, [-0.5, 0.5]));
+  if (upper.some((top, i) => top < lower[i])) throw new Error(`${path}.airfoil has its sides crossed`);
+  return {
+    name: string(own.name, `${path}.airfoil.name`),
+    upper,
+    lower,
+    cl: table('cl', [-5, 5]),
+    cd: table('cd', [0, 5]),
+    cm: table('cm', [-5, 5]),
+  };
 }
