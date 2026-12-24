@@ -41,7 +41,9 @@ Grafy, model ploch a list návrhu jsou hotové ve fázi 8.
 
 ## Profily
 
-- Knihovna vlastních profilů. Teď žije profil jen v návrhu, na kterém je, nebo v souboru `.dat`.
+- Míchání dvou profilů v poměru (v XFLR5 Interpolate foils).
+- Graf křivosti povrchu, na kterém jsou vidět hrboly dřív než na tvaru.
+- Přenos celého seznamu vlastních profilů do jiného prohlížeče jedním souborem.
 - Import z XFLR5 vezme přesný tvar profilu ze souboru místo nejbližšího z tabulky.
 - Turbulátor: přechod vynucený na zvoleném místě.
 - Klapka na profilu a její vliv na odtržení.

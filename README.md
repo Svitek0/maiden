@@ -25,7 +25,7 @@
 
 - **Editor:** change the wing, tails, motor and battery, and see the center of gravity, static margin, stall speed and advice right away.
 - **Airflow:** streamlines around the airplane at any angle of attack, with the controls moving.
-- **Airfoils:** change the shape or open a `.dat` file. See the pressure, where the flow turns turbulent and where it separates, and put the airfoil on your airplane with its own polar.
+- **Airfoils:** start from NACA digits, a `.dat` file or the list, and pull points on the surface. You see the pressure, where the flow turns turbulent and where it separates. Your airfoils stay in the list and fly with their own polars.
 - **Graphs:** lift, moment, polar and glide ratio, saved as PNG or CSV.
 - **XFLR5:** opens airplanes from `.xfl` projects.
 - **Sharing:** the whole design fits in a link.

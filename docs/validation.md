@@ -52,6 +52,7 @@ Správně je otáčení kolem těžiště, volně letící letadlo se jinak neot
 - Mezní vrstva na desce proti Blasiovu řešení, do 1 %. Přechod na desce vychází při Re 4,0 milionu, naměřené je 2,8 až 3,9.
 - XFOIL, NACA 0012 a 4412 při Re 104 000: pod odtržením cl do 0,002 a cd do 0,2 %, za ním do 0,05 a 10 %.
 - NeuralFoil, 15 profilů: střední rozdíl cl do 0,006 a cd do 1 %. Slabá místa jsou vypsaná v tabulce.
+- Generátor NACA: výšky 4412 proti tabulce NACA do 0,02 % hloubky, střední čára a tloušťka proti XFLR5 do 0,002 %.
 - Dvakrát jemnější panely změní cl do 1 %, kromě Clark Y při 0° (1,5 %).
 
 ## Pohyby letadla

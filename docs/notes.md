@@ -969,3 +969,22 @@ NeuralFoil je neuronová síť naučená na XFOILu, takže proti němu stačí m
 - Celá tabulka trvá 6 až 8 s, počítá se v několika vláknech od Reynoldsova čísla, na kterém křídlo letí.
 - **Změna tvaru:** profil se rozloží na střední čáru a tloušťku. Každá se natáhne na výšku a posune po hloubce zvlášť, takže zůstane povaha původního profilu.
 - **Úhel odtržení** se od NeuralFoilu liší nejvýš o stupeň (NACA 2412, Clark Y a MH45, Re 100 000).
+
+### Profily podruhé: dílna místo kalkulačky
+
+První verze obrazovky uměla upravit jeden profil a poslat ho na křídlo. Martin čekal seznam jako v XFLR5: udělám profil, zůstane mi, vyberu si ho kdekoliv. Přestavěno ještě tentýž den.
+
+- **Seznam vlastních profilů** je v prohlížeči (`src/ui/foilLibrary.ts`) a ukládá se sám po každé změně. Hotové profily se nemění, první úprava udělá kopii. Poláry se dopočítají na pozadí a letadlo, které profil používá, si novou verzi vezme samo. Návrh dál nese celý profil v sobě, takže soubor i odkaz fungují i na cizím počítači.
+- **Body na povrchu.** Tažení přičte k jedné straně hladký hrbol, kubický B-spline přes `s = √x`:
+
+```
+z(x) = z_před(x) + Δ · B(n s - k) / B(0)        n = počet bodů + 1, k = číslo bodu
+```
+
+  Povrch tak nemá zlom ani ve sklonu, ani v křivosti, a dál než dva body se nic nemění. Odmocnina drží kulatý nos: u něj roste výška jako √x. Převrácené hrboly za oběma konci drží nos a odtokovou hranu na místě. Klasické řídicí body mimo povrch (jako XFLR5) by hotový profil musely nejdřív nahradit přibližnou křivkou a už to by ho změnilo.
+- **NACA se čtyřmi a pěti číslicemi** ze vzorců v NASA TM X-3284. Kontrola: střední čára a tloušťka proti XFLR5 na 0,002 % hloubky, výšky 4412 proti tabulce v Abbott a von Doenhoff na 0,02 %, návrhový vztlak pěticiferných z teorie tenkého profilu.
+- **XFOIL a XFLR5 mají NACA 4412 trochu jinou než NACA.** Přidávají tloušťku kolmo k tětivě, předloha kolmo ke střední čáře. Obrysy se liší až o 0,2 % hloubky, nejvíc u nosu. My se držíme předlohy.
+- **Profily ze seznamu jsou pootočené.** AeroSandbox vede tětivu z nejpřednějšího bodu, NACA od začátku střední čáry. U 4412 je to 0,16° a 0,017 v cl při stejném úhlu. Není to chyba, jen jiná nula úhlu.
+- **Oprava:** profil s nosem víc než 0,4 % nad osou se při čtení souboru zbytečně natočil. NACA 23012 pak měla prohnutí 1,5 % místo 1,84 %. Hranice je teď 1 %.
+- **Zkroucený profil** nemusí mít při malém Reynoldsově čísle žádné ustálené řešení. Dřív se kvůli tomu nedal použít vůbec. Teď si takový řádek půjčí poláru nejbližšího vyššího Re a obrazovka varuje, že je příliš dobrá.
+- Letadlo létá vždycky s polárami pro klidný vzduch (Ncrit 9), stejně jako u profilů z tabulky. Jiný vzduch je na obrazovce jen na prohlížení.
