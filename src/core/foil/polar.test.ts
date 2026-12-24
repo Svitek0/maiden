@@ -5,7 +5,7 @@ import { analyze } from '../performance.ts';
 import { trainer } from '../templates.ts';
 import { degToRad, radToDeg } from '../units.ts';
 import { outlineOfContour } from './outline.ts';
-import { flowAt, ownAirfoil, polarRow } from './polar.ts';
+import { borrowedAt, flowAt, ownAirfoil, polarRow } from './polar.ts';
 import { prepareFoil, resultOf } from './solver.ts';
 
 // One Reynolds number stands for all of them here, a whole table takes half a minute.
@@ -46,7 +46,15 @@ describe('own airfoil', () => {
     expect(cl[at(3)]).toBeCloseTo((cl[at(2)] + cl[at(4)]) / 2, 2);
     expect(radToDeg(stallPoint(airfoil, 200_000).alpha)).toBeCloseTo(10, 6);
     expect(airfoil.cd[0][at(20)]).toBeGreaterThan(0.1);
-    expect(() => ownAirfoil('Nothing', contour, REYNOLDS.map(() => row.map(() => null)))).toThrow('No polar');
+    expect(() => ownAirfoil('Nothing', contour, REYNOLDS.map(() => row.map(() => null)))).toThrow('No steady flow');
+  });
+
+  test('a Reynolds number without solutions borrows from the next one', () => {
+    const none = row.map(() => null);
+    const airfoil = ownAirfoil('Bumpy', contour, REYNOLDS.map((_, i) => (i < 2 ? none : row.map((point) => point && { ...point, cd: point.cd * (1 - i / 100) }))));
+    expect(airfoil.cl[0]).toEqual(airfoil.cl[2]);
+    expect(borrowedAt(airfoil)).toEqual([30_000, 40_000]);
+    expect(borrowedAt(ownAirfoil('Fine', contour, REYNOLDS.map((_, i) => row.map((point) => point && { ...point, cd: point.cd * (1 - i / 100) }))))).toEqual([]);
   });
 
   test('travels in the design and flies like the same airfoil from the table', () => {

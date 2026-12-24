@@ -32,8 +32,11 @@ export function parseDat(text: string, fallbackName: string): NamedContour {
   return { name: name.slice(0, 60), contour: contourThrough(points) };
 }
 
-/** Puts the chord from (0, 0) to (1, 0) and reads the heights at the places that the app uses. */
-export function contourThrough(raw: readonly Point[]): Contour {
+/**
+ * Puts the chord from (0, 0) to (1, 0) and reads the heights at the places that the app uses.
+ * `isPlaced` says that the points already are where they should be.
+ */
+export function contourThrough(raw: readonly Point[], isPlaced = false): Contour {
   const points = raw.filter(([x, z], i) => i === 0 || Math.hypot(x - raw[i - 1][0], z - raw[i - 1][1]) > 1e-9);
   const parameters = parametersFor(points);
   const knots = knotsFor(parameters);
@@ -46,13 +49,15 @@ export function contourThrough(raw: readonly Point[]): Contour {
 
   const [start, end] = [curve[0], curve[FINE]];
   const back: Point = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2];
-  // Most files already have their chord on the axis, although the nose may reach a little past it.
-  // Otherwise the nose is the point farthest from the trailing edge.
+  // Most files already have their chord on the axis. The foremost point of a cambered airfoil is a bit in front
+  // of the start of the chord and above it, 0.4 % on NACA 23012. An airfoil lying on its flat bottom has its
+  // nose 3 % above. That one is turned, and its nose is the point farthest from the trailing edge.
   const far = ([x, z]: Point) => Math.hypot(x - back[0], z - back[1]);
   const farthest = (measure: (point: Point) => number) =>
     curve.reduce((best, point, i) => (measure(point) > measure(curve[best]) ? i : best), 0);
   const front = farthest(([x]) => -x);
-  const isOnAxis = Math.abs(back[1]) < NEARLY && Math.abs(back[0] - 1) < NEARLY && Math.hypot(...curve[front]) < 4 * NEARLY;
+  const isOnAxis =
+    isPlaced || (Math.abs(back[1]) < NEARLY && Math.abs(back[0] - 1) < NEARLY && Math.hypot(...curve[front]) < NOSE_ROOM);
   const nose = isOnAxis ? front : farthest(far);
   const chord = far(curve[nose]);
   if (!(chord > 0) || nose === 0 || nose === FINE) throw new Error(NOT_AROUND);
@@ -76,6 +81,7 @@ export function contourThrough(raw: readonly Point[]): Contour {
 
 const FINE = 1000;
 const NEARLY = 1e-3;
+const NOSE_ROOM = 0.01;
 const NOT_AROUND = 'The points do not go around an airfoil';
 const round = (value: number) => Math.round(value * 1e6) / 1e6;
 
@@ -169,3 +175,19 @@ function smooth(values: readonly number[]): (turn: number) => number {
     return a * values[i] + b * values[i + 1] + (a ** 3 - a) * bend[i] + (b ** 3 - b) * bend[i + 1];
   };
 }
+
+/** Radius of the circle that fits into the nose. The thickness there grows with the square root of x. */
+export function noseRadius({ x, upper, lower }: Contour): number {
+  const root = (i: number) => Math.sqrt(x[i]);
+  const ratio = (i: number) => (upper[i] - lower[i]) / 2 / root(i);
+  const start = ratio(1) - ((ratio(2) - ratio(1)) * root(1)) / (root(2) - root(1));
+  return start ** 2 / 2;
+}
+
+/** Angle between both sides at the trailing edge [rad]. */
+export function tailAngle({ x, upper, lower }: Contour): number {
+  const last = x.length - 1;
+  const slope = (side: readonly number[]) => Math.atan((side[last - 2] - side[last]) / (x[last] - x[last - 2]));
+  return slope(upper) - slope(lower);
+}
+

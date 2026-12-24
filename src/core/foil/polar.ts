@@ -55,13 +55,24 @@ export function flowAt(foil: Foil, alpha: number, air: Air, previous: FoilFlow |
 /** Digits that are kept. More of them would only make files and links longer. */
 const round = (value: number, digits: number) => Number(value.toFixed(digits));
 
+/** A polar with fewer solutions would be mostly made up. */
+const FEWEST = 5;
+
+/** Reynolds numbers without a polar of their own. They have the numbers of a neighbour, which are usually too good. */
+export function borrowedAt({ cl, cd }: OwnAirfoil): number[] {
+  const isSame = (i: number, j: number) => [cl, cd].every((table) => table[i].every((value, column) => value === table[j]?.[column]));
+  // Only the slowest or the fastest ones borrow, so the last of the same rows is the one that was computed.
+  return REYNOLDS.filter((_, i) => i < REYNOLDS.length - 1 && isSame(i, i + 1));
+}
+
 /** Everything that the rest of the app needs, one row for every Reynolds number of the table. */
 export function ownAirfoil(name: string, contour: Contour, rows: readonly PolarRow[]): OwnAirfoil {
   const thickness = Math.max(...contour.upper.map((top, i) => top - contour.lower[i]));
-  const whole = rows.map((row, i) => {
-    if (row.filter((point) => point !== null).length < 5) throw new Error(`No polar was found at Re ${REYNOLDS[i]}`);
-    return withoutGaps(row, thickness);
-  });
+  const isKnown = (row: PolarRow) => row.filter((point) => point !== null).length >= FEWEST;
+  const known = rows.flatMap((row, i) => (isKnown(row) ? [i] : []));
+  if (known.length === 0) throw new Error('No steady flow was found around it');
+  // A slow flight around a bumpy airfoil may have no steady flow at all. It borrows the polar of the next faster one.
+  const whole = rows.map((row, i) => withoutGaps(isKnown(row) ? row : rows[known.find((j) => j > i) ?? known[known.length - 1]], thickness));
   const table = (key: 'cl' | 'cd' | 'cm', digits: number) => whole.map((row) => row.map((point) => round(point[key], digits)));
   return { name, upper: [...contour.upper], lower: [...contour.lower], cl: table('cl', 3), cd: table('cd', 5), cm: table('cm', 4) };
 }

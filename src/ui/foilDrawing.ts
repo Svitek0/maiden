@@ -8,10 +8,32 @@ import { path, type Point, svg, tag } from './svg.ts';
 export const LAYER_COLORS: Record<LayerKind, string> = { laminar: 'wing', turbulent: 'handle', separated: 'ink' };
 
 /** Widths of the drawing in chords: a bit of air in front, the airfoil and a piece of the wake. */
-const [IN_FRONT, WHOLE] = [0.06, 1.34];
+const [IN_FRONT, WHOLE] = [0.04, 1.2];
 const PIVOT = 0.25;
 /** Room for the largest angle, and how much of it is above the chord. */
-const [HEIGHT, ABOVE] = [0.41, 0.17];
+const [HEIGHT, ABOVE] = [0.42, 0.18];
+
+export interface Placement {
+  height: number;
+  /** From fractions of the chord to the drawing. */
+  at: (x: number, z: number) => Point;
+  /** And back. */
+  from: (across: number, down: number) => Point;
+}
+
+/** The wind blows straight along the page, so the airfoil turns. */
+export function placement(alpha: number, width: number): Placement {
+  const scale = width / WHOLE;
+  const [cos, sin] = [Math.cos(alpha), Math.sin(alpha)];
+  return {
+    height: Math.round(HEIGHT * scale),
+    at: (x, z) => [scale * (IN_FRONT + PIVOT + (x - PIVOT) * cos + z * sin), scale * (ABOVE - z * cos + (x - PIVOT) * sin)],
+    from: (across, down) => {
+      const [along, up] = [across / scale - IN_FRONT - PIVOT, ABOVE - down / scale];
+      return [PIVOT + along * cos - up * sin, along * sin + up * cos];
+    },
+  };
+}
 
 /** Neighbouring points with the same kind of layer. The runs share their ends, so nothing is missing between them. */
 function runsOf(points: readonly SurfacePoint[]): { kind: LayerKind; points: SurfacePoint[] }[] {
@@ -27,15 +49,9 @@ function runsOf(points: readonly SurfacePoint[]): { kind: LayerKind; points: Sur
   return runs;
 }
 
-export function foilDrawing(outline: readonly Point[], picture: FoilPicture | null, alpha: number, width: number): string {
-  const scale = width / WHOLE;
-  const height = Math.round(HEIGHT * scale);
-  const [cos, sin] = [Math.cos(alpha), Math.sin(alpha)];
-  /** The wind blows straight along the page, so the airfoil turns. */
-  const at = (x: number, z: number): Point => [
-    scale * (IN_FRONT + PIVOT + (x - PIVOT) * cos + z * sin),
-    ABOVE * scale - scale * (z * cos - (x - PIVOT) * sin),
-  ];
+/** `other` is an airfoil to compare with, drawn as a dashed line. */
+export function foilDrawing(outline: readonly Point[], picture: FoilPicture | null, alpha: number, width: number, other: readonly Point[] | null = null): string {
+  const { height, at } = placement(alpha, width);
   const fill = (points: Point[], color: string, opacity: number) =>
     tag('path', { d: path(points, true), 'fill-opacity': opacity, style: `fill:var(--${color})` });
   const layers = picture
@@ -63,6 +79,7 @@ export function foilDrawing(outline: readonly Point[], picture: FoilPicture | nu
     wake,
     ...layers,
     tag('path', { d: path(outline.map(([x, z]) => at(x, z)), true), 'stroke-width': 1.5, 'stroke-linejoin': 'round', style: 'fill:var(--skin);stroke:var(--ink)' }),
+    other ? tag('path', { d: path(other.map(([x, z]) => at(x, z)), true), 'stroke-dasharray': '5 4', style: 'fill:none;stroke:var(--quiet)' }) : '',
   );
 }
 
@@ -119,4 +136,15 @@ export function pressureChart({ upper, lower }: FoilPicture): ChartSpec {
     y: '−Cp, suction is up',
     lines: [line('Above', 'above', upper), line('Below', 'below', lower), { name: 'No friction', color: 'quiet', isDashed: true, points: ideal }],
   };
+}
+
+/** Airfoils look alike when they are this small, so in the list they are thicker. */
+const ICON_STRETCH = 1.7;
+
+/** A small outline for the list. */
+export function foilIcon(outline: readonly Point[], width: number, height: number): string {
+  const scale = width - 2;
+  const middle = outline.reduce((sum, [, z]) => sum + z, 0) / outline.length;
+  const points = outline.map(([x, z]): Point => [1 + scale * x, height / 2 - ICON_STRETCH * scale * (z - middle)]);
+  return tag('svg', { viewBox: `0 0 ${width} ${height}`, width, height, 'aria-hidden': 'true' }, tag('path', { d: path(points, true), style: 'fill:var(--shell)' }));
 }

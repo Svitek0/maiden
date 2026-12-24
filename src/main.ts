@@ -12,6 +12,7 @@ import { DesignStore } from './ui/designStore.ts';
 import { button, el, select } from './ui/dom.ts';
 import { downloadDesign, openDesign, recallDesign, rememberDesign } from './ui/files.ts';
 import { openExport } from './ui/exportDialog.ts';
+import { FoilLibrary, isSameAirfoil, LIBRARY_KEY } from './ui/foilLibrary.ts';
 import { createFoilScreen, type FoilPart } from './ui/foilScreen.ts';
 import { createFlightScreen } from './ui/flightScreen.ts';
 import { createGraphsScreen } from './ui/graphsScreen.ts';
@@ -26,6 +27,7 @@ import { createValidationScreen } from './ui/validationScreen.ts';
 import { AirplaneView, HAS_HANDLES } from './view/airplaneView.ts';
 import { playbackOf, rateText } from './view/playback.ts';
 import { AnalysisClient } from './workers/analysisClient.ts';
+import { computePolars } from './workers/foilClient.ts';
 
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('Missing #app element in index.html');
@@ -150,15 +152,19 @@ const graphsScreen = createGraphsScreen(backTo(() => graphs));
 const graphs = opener('Graphs', 'Lift, drag and moment at every angle', () => graphsScreen.open(store.design));
 /** Reynolds number of the wing in the last level flight. */
 let wingReynolds: number | null = null;
-const foilScreen = createFoilScreen(
-  backTo(() => airfoils),
-  (part, airfoil) => {
-    const target = store.design[part];
-    if (target) store.commit({ ...store.design, [part]: { ...target, airfoil } });
-  },
-);
-const editAirfoil = (part: FoilPart) => cover(() => foilScreen.open(store.design, part, wingReynolds));
-const airfoils = button('Airfoils', () => editAirfoil('wing'), 'Shape, air around it and polars');
+const library = new FoilLibrary(localStorage, computePolars);
+// The airplane carries its airfoils with it, so a changed one has to be handed over.
+library.onReplace = (before, after) => {
+  const parts = (['wing', 'tail', 'fin'] as const).flatMap((key) => {
+    const part = store.design[key];
+    return part && isSameAirfoil(part.airfoil, before) ? [[key, { ...part, airfoil: after }] as const] : [];
+  });
+  if (parts.length > 0) store.commit({ ...store.design, ...Object.fromEntries(parts) });
+};
+window.addEventListener('storage', ({ key }) => key === LIBRARY_KEY && library.refresh());
+const foilScreen = createFoilScreen(store, library, backTo(() => airfoils));
+const editAirfoil = (part: FoilPart | null) => cover(() => foilScreen.open(part, wingReynolds));
+const airfoils = button('Airfoils', () => editAirfoil(null), 'Your own airfoils, their shape, polars and the air around them');
 const sheetScreen = createSheetScreen(backTo(() => exporting));
 const exporting = button(
   'Export',
@@ -192,7 +198,7 @@ editor.append(
     notice,
     themeButton,
   ),
-  createDesignPanel(store, editAirfoil),
+  createDesignPanel(store, library, editAirfoil),
   stage,
   results.element,
 );

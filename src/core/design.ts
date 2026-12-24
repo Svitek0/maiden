@@ -1,4 +1,4 @@
-import { type Airfoil, ALPHAS_DEG, CHORD_POINTS, isAirfoilId, REYNOLDS } from './airfoils.ts';
+import { type Airfoil, ALPHAS_DEG, CHORD_POINTS, isAirfoilId, type OwnAirfoil, REYNOLDS } from './airfoils.ts';
 import { degToRad } from './units.ts';
 import type { Vec3 } from './vec3.ts';
 
@@ -241,24 +241,28 @@ function airfoil(value: unknown, path: string): Airfoil {
   const found = object(value, path).airfoil;
   if (isAirfoilId(found)) return found;
   if (typeof found !== 'object') throw new Error(`${path}.airfoil is not in the airfoil table`);
-  const own = object(found, `${path}.airfoil`);
-  const row = (values: unknown, name: string, length: number, range: Range) => {
-    if (!Array.isArray(values) || values.length !== length) throw new Error(`${path}.airfoil.${name} must have ${length} numbers`);
-    return values.map((item: unknown) => number(item, `${path}.airfoil.${name}`, range));
-  };
+  return parseOwnAirfoil(found, `${path}.airfoil`);
+}
+
+export function parseOwnAirfoil(value: unknown, path: string): OwnAirfoil {
+  const own = object(value, path);
   const table = (name: 'cl' | 'cd' | 'cm', range: Range) => {
     const rows = own[name];
-    if (!Array.isArray(rows) || rows.length !== REYNOLDS.length) throw new Error(`${path}.airfoil.${name} must have ${REYNOLDS.length} rows`);
-    return rows.map((values: unknown) => row(values, name, ALPHAS_DEG.length, range));
+    if (!Array.isArray(rows) || rows.length !== REYNOLDS.length) throw new Error(`${path}.${name} must have ${REYNOLDS.length} rows`);
+    return rows.map((values: unknown) => row(values, `${path}.${name}`, ALPHAS_DEG.length, range));
   };
-  const [upper, lower] = (['upper', 'lower'] as const).map((side) => row(own[side], side, CHORD_POINTS.length, [-0.5, 0.5]));
-  if (upper.some((top, i) => top < lower[i])) throw new Error(`${path}.airfoil has its sides crossed`);
-  return {
-    name: string(own.name, `${path}.airfoil.name`),
-    upper,
-    lower,
-    cl: table('cl', [-5, 5]),
-    cd: table('cd', [0, 5]),
-    cm: table('cm', [-5, 5]),
-  };
+  return { ...parseShape(value, path), cl: table('cl', [-5, 5]), cd: table('cd', [0, 5]), cm: table('cm', [-5, 5]) };
+}
+
+/** Only the name and the heights of an own airfoil. */
+export function parseShape(value: unknown, path: string): Pick<OwnAirfoil, 'name' | 'upper' | 'lower'> {
+  const own = object(value, path);
+  const [upper, lower] = (['upper', 'lower'] as const).map((side) => row(own[side], `${path}.${side}`, CHORD_POINTS.length, [-0.5, 0.5]));
+  if (upper.some((top, i) => top < lower[i])) throw new Error(`${path} has its sides crossed`);
+  return { name: string(own.name, `${path}.name`), upper, lower };
+}
+
+function row(values: unknown, path: string, length: number, range: Range): number[] {
+  if (!Array.isArray(values) || values.length !== length) throw new Error(`${path} must have ${length} numbers`);
+  return values.map((item: unknown) => number(item, path, range));
 }
