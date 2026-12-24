@@ -1030,3 +1030,74 @@ nabírání:   d(u θ H1)/ds = u · 0.0306 (H1 - 3)^-0.6169
 **Save.** Kreslení se dál ukládá samo, takže se nic neztratí. Letadlo ale dostane až uloženou verzi a uložit jde jen to, co má poláry. Když nemá, okno řekne proč a kde, kresba zůstane a křídlo letí s posledním uloženým tvarem. „Use on the wing“ uloží a použije. Při odchodu s neuloženou změnou se aplikace zeptá.
 
 **Další nalezené mouchy.** Srovnání zůstávalo na profilu, který už v seznamu nebyl. Po přepnutí profilu kolem něj chvíli viselo proudění toho předchozího. Kopie kopie se jmenovala „3 2 2“. Profily nakonec prošly přes 200 náhodných akcí (tahy, úhly, Undo, Save, mazání, odchody) bez chyby a bez bodu mimo kresbu. Nezkoušené zůstává Safari a tažení prstem na skutečném telefonu.
+
+## Větrný tunel: princip a plán (fáze 10)
+
+Naplánováno 2026-12-24, kód zatím žádný. Martin schválil fázi 9.
+
+### Co to má ukázat
+
+Fáze 9 řekne, kde se vzduch odtrhne, a za odtržením už jen odhaduje. Tunel ukáže, co se děje potom: víry, které se od profilu trhají, a proč vztlak při přetažení kolísá. Profil z dílny půjde do tunelu jedním tlačítkem a úhel i tvar půjde měnit za běhu.
+
+### Princip
+
+Mřížková Boltzmannova metoda nesleduje rychlost a tlak, ale kolik vzduchu letí kterým směrem. Ve 2D má každá buňka 9 čísel `f_i`: stojí na místě, nebo letí do jednoho z 8 sousedů. V každém kroku se dějí dvě věci:
+
+```
+srážka:   f_i* = f_i - (f_i - f_i^eq) / τ
+posun:    f_i(x + c_i, t + 1) = f_i*(x, t)
+
+hustota a rychlost:   ρ = Σ f_i        ρu = Σ f_i c_i
+rovnováha:            f_i^eq = w_i ρ (1 + 3 c_i·u + 9/2 (c_i·u)² - 3/2 u²)
+vazkost:              ν = (τ - 1/2) / 3        tlak: p = ρ / 3
+```
+
+Z toho při malé rychlosti vyjdou Navierovy-Stokesovy rovnice. Každá buňka potřebuje jen své sousedy, a proto se to hodí na grafickou kartu.
+
+- **Srážka** se dvěma časy místo jednoho (TRT). S jedním časem se poloha stěny posouvá podle vazkosti.
+- **Povrch profilu** neprochází středy buněk. Odraz se proto počítá podle skutečné vzdálenosti stěny (Bouzidi), jinak by byl profil ze schodů.
+- **Vztlak a odpor** z hybnosti, kterou vzduch při odrazu předá stěně.
+
+Zdroje: Krüger a kol., The Lattice Boltzmann Method (2017); Bouzidi, Firdaouss a Lallemand, Physics of Fluids 13 (2001) pro stěnu; Ladd, JFM 271 (1994) pro síly.
+
+### Proč ne Re 100 000
+
+Laminární vrstva má na konci profilu tloušťku asi `5c / √Re`. S 256 buňkami na hloubku:
+
+| Re | tloušťka vrstvy | buněk ve vrstvě |
+| --- | --- | --- |
+| 1 000 | 16 % hloubky | 40 |
+| 10 000 | 5 % | 13 |
+| 100 000 | 1,6 % | 4 |
+
+Čtyři buňky nestačí a turbulentní vrstva je u stěny ještě mnohem tenčí. Tunel tedy poběží při Re 1 000 až 10 000 a napíše to přímo k obrazu. Navíc je 2D: skutečné víry se za odtržením rozpadají do třetího rozměru, tady zůstanou velké a pravidelné, takže síly po přetažení vyjdou přehnané.
+
+### Kontrola
+
+Tolerance navržené dřív, než existuje první výsledek. Čekají na Martinovo OK.
+
+| Co | Proti čemu | Tolerance |
+| --- | --- | --- |
+| Proudění mezi dvěma deskami | přesné řešení (parabola) | 0,5 % |
+| Válec v kanálu, Re 100 | [DFG 2D-2](https://wwwold.mathematik.tu-dortmund.de/~featflow/en/benchmarks/cfdbenchmarking/flow/dfg_benchmark2_re100.html): největší cd 3,220, největší cl 0,986, Strouhalovo číslo 0,302 | 3 %, 5 %, 2 % |
+| NACA 0012, 0°, Re 1 000 | [článek o NACA 0012 stejnou metodou](https://arxiv.org/pdf/2006.10487), tabulka 1: cd 0,119, XFOIL totéž | 5 % |
+| NACA 0012, 0°, Re 5 000 | tamtéž: 0,052, XFOIL 0,054 | 10 % |
+| Grafická karta proti TypeScriptu | stejný stav po 1 000 krocích | 1e-4 |
+
+Válec je v kanálu schválně. U volného válce se cd v literatuře liší i o několik procent podle velikosti oblasti, DFG má kanál předepsaný přesně. Stránka DFG odkazuje i na novější přesnější data. Před psaním testu se má použít to nejlepší z nich.
+
+Vitest běží bez grafické karty. Řešič proto bude dvakrát: jednoduchá verze v `src/core/tunnel/`, kterou hlídají testy, a stejné rovnice ve WGSL (jazyk pro grafickou kartu), které se s ní porovnají v prohlížeči.
+
+### Kroky
+
+1. **Řešič v TypeScriptu** a první kontroly na malé mřížce.
+2. **Totéž ve WGSL**, srovnání s verzí 1 a změření rychlosti. Podle ní se zvolí mřížka. Odhad je asi 1280 × 640 buněk, 60 MB.
+3. **Obrazovka:** obarvené víry, kouř, tlak, úhel za běhu, živý graf vztlaku a odporu. Tady se zastavit a nechat to Martina zkusit.
+4. **Napojení na dílnu:** tlačítko u profilu, tažení bodů přímo v tunelu.
+5. **3D** až po Martinově OK.
+
+WebGPU mají Chrome a Edge od verze 113 a Safari od 26, i na iPhonu. Firefox na Windows a na Macu s Apple čipem, na Androidu podle zdroje z konce roku 2025 ještě ne ([web.dev](https://web.dev/blog/webgpu-supported-major-browsers)). Kde není, tlačítko řekne proč.
+
+### 3D: návrh jiné cesty než ve SPEC.md
+
+Celé letadlo v mřížce by mělo na hloubku křídla asi 20 buněk a na jeho tloušťku 2 až 3. Vztlak by vyšel špatně a s ním i víry. Lepší je křídlo do mřížky vůbec nekreslit a místo něj vložit síly, které už zná VLM (metoda actuator line, Sørensen a Shen, 2002). Vzduch pak dostane správný vztlak a koncové víry i úplav na ocase z něj vyjdou samy. Rozhodne se po kroku 4.
