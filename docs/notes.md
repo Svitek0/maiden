@@ -1093,7 +1093,7 @@ Vitest běží bez grafické karty. Řešič proto bude dvakrát: jednoduchá ve
 1. **Řešič v TypeScriptu** a první kontroly na malé mřížce.
 2. **Totéž ve WGSL**, srovnání s verzí 1 a změření rychlosti. Podle ní se zvolí mřížka. Odhad je asi 1280 × 640 buněk, 60 MB.
 3. **Obrazovka:** obarvené víry, kouř, tlak, úhel za běhu, živý graf vztlaku a odporu. Tady se zastavit a nechat to Martina zkusit.
-4. **Napojení na dílnu:** tlačítko u profilu, tažení bodů přímo v tunelu.
+4. **Napojení na dílnu:** tlačítko u profilu. Tažení bodů přímo v tunelu Martin zrušil, viz níže.
 5. **3D** až po Martinově OK.
 
 WebGPU mají Chrome a Edge od verze 113 a Safari od 26, i na iPhonu. Firefox na Windows a na Macu s Apple čipem, na Androidu podle zdroje z konce roku 2025 ještě ne ([web.dev](https://web.dev/blog/webgpu-supported-major-browsers)). Kde není, tlačítko řekne proč.
@@ -1125,4 +1125,6 @@ Celé letadlo v mřížce by mělo na hloubku křídla asi 20 buněk a na jeho t
 
 **Kouř** je 48 tisíc bodů, které nese proud, ve 44 čarách. Barvení mřížky by se rozmazalo.
 
-**Zbývá:** krok 4, tahání bodů profilu přímo v tunelu, a rozhodnutí o 3D. Nevyzkoušené: Safari, skutečný telefon, slabší grafická karta (má si sama vzít hrubší mřížku).
+**V tunelu se profil neupravuje** (Martin, 2026-12-24). Nebylo by jasné, jestli se změna uloží místo jeho profilu, nebo je jen na zkoušku. Airfoils je na tvorbu, tunel na testování. Tím je 2D hotové, tlačítko z dílny už existuje.
+
+**Zbývá:** rozhodnutí o 3D. Nevyzkoušené: Safari, skutečný telefon, slabší grafická karta (má si sama vzít hrubší mřížku).
