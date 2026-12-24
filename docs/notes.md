@@ -890,3 +890,56 @@ Název Maiden má u letadel skoro každý druhý a volné domény s ním byly dr
 **Doména:** wingmesh.app je koupená u Cloudflare, stránky zůstávají na GitHubu. DNS má dva záznamy CNAME na `svitek0.github.io`, pro kořen a pro `www`, oba bez proxy od Cloudflare, aby si GitHub mohl vydat vlastní certifikát. Koncovka `.app` funguje v prohlížečích jen přes HTTPS, takže bez certifikátu se web neotevře. Stará adresa na `svitek0.github.io/wingmesh` přesměrovává.
 
 **Skutečný telefon:** Martin appku na `wingmesh.app` vyzkoušel, funguje dobře a ovládá se intuitivně.
+
+## Výpočet profilu: princip
+
+Fáze 9. Zdroje: M. Drela, *XFOIL: An Analysis and Design System for Low Reynolds Number Airfoils* (1989) a K. Fidkowski, *A Coupled Inviscid-Viscous Airfoil Analysis Solver, Revisited* ([mfoil](https://websites.umich.edu/~kfid/codes.html)). Rovnice jsou z článků, kód je vlastní.
+
+**Myšlenka.** Vzduch se dělí na dvě části. Daleko od povrchu tření nehraje roli a stačí víry a zdroje na obrysu. U povrchu je tenká zabržděná vrstva. Ta vnější proud kousek odtlačí, profil se tedy pro vnější proud tváří tlustší. A vnější proud naopak určuje, jestli vrstva zrychluje, nebo se zastaví a odtrhne. Jedno závisí na druhém, proto se obojí řeší naráz.
+
+**1. Vnější proud.** Obrys je z rovných panelů, v uzlech je vířivost γ, mezi nimi lineární. Pod povrchem vzduch stojí, takže γ je přímo rychlost na povrchu. Neznámé γ určí podmínka, že panelem nic neteče:
+
+```
+Σ_j γ_j · (tok od víru j panelem i) + Σ_k σ_k · (tok od zdroje k panelem i) + (tok od volného proudu panelem i) = 0
+γ_1 + γ_N = 0                                     Kuttova podmínka na odtokové hraně
+```
+
+XFOIL píše místo toku proudovou funkci ψ, stejnou ve všech uzlech. Tok panelem je rozdíl ψ na jeho koncích, je to tedy totéž, jen odpadne neznámá konstanta a potíž se skokem ψ za zdrojem.
+
+**2. Vrstva u povrchu.** Neřeší se její profil, jen tři čísla v každém místě: tloušťka ztráty hybnosti θ, pošinovací tloušťka δ* (o kolik se odtlačí vnější proud) a míra turbulence. Tvar popisuje H = δ*/θ. Kolem 2,6 je klidná laminární vrstva na desce, 1,4 zdravá turbulentní, nad 4 laminární odtržená.
+
+```
+hybnost:     dθ/dξ = cf/2 - (2 + H) θ/u · du/dξ
+energie:     θ dH*/dξ = 2 cD - H* cf/2 - H* (1 - H) θ/u · du/dξ
+laminární:   dn/dξ = f(H, Re_θ)/θ                  zesílení vln, v n = Ncrit přechod do turbulence
+turbulentní: δ/√cτ · d√cτ/dξ ~ √cτ,eq - √cτ          turbulence se přizpůsobuje se zpožděním
+```
+
+Tření cf, disipace cD a energie H* jsou funkce H a Re_θ, změřené a sepsané v obou článcích. Právě tahle zpožděná turbulence a zesílení vln dovolují spočítat laminární bublinu: vrstva se odtrhne, přejde do turbulence a znovu přilne.
+
+**3. Spojení.** Odtlačení je zdroj na povrchu, σ = d(u δ*)/dξ. Rychlost v každém místě pak závisí na vrstvě všude jinde:
+
+```
+u_i = u_i(bez tření) + Σ_j D_ij · (u_j δ*_j)
+```
+
+Rovnice vrstvy a tahle se řeší naráz Newtonovou metodou. Samotná vrstva s danou rychlostí by v místě odtržení řešení neměla (Goldsteinova singularita), spolu s vnějším proudem ho má.
+
+**4. Odpor** se čte z úplavu, ne z povrchu, protože součet velkých tlaků dopředu a dozadu by byl nepřesný. Squire a Young: `cd = 2 θ_konec · u_konec^((5 + H)/2)`.
+
+**Nestlačitelně.** RC modely létají pod Mach 0,1, rozdíl je menší než půl procenta. XFOIL v projektu počítal s Mach 0,03.
+
+### Tolerance
+
+Napsané 2026-12-24 dřív, než existoval první výsledek.
+
+| Kontrola | Dovolený rozdíl |
+|---|---|
+| Žukovského profil bez tření, přesné řešení | vztlak 0,5 %, tlak 0,02 mimo odtokovou hranu |
+| Blasiova deska: θ, H, cf | 1 % |
+| XFOIL z `letadlo.xfl`, NACA 0012 a 4412, Re 104 000, Ncrit 5, úhly -4 až 8° | cl 0,02, cd 5 %, cm 0,005, přechod 0,02 hloubky |
+| totéž od 9° do posledního bodu | cl 0,05, cd 10 % |
+| NeuralFoil, 15 profilů, Re 100 000 až 500 000, úhly -2 až 6° | medián cl 0,03 a cd 5 % |
+| dvakrát jemnější panely | cl 1 %, cd 2 % |
+
+NeuralFoil je neuronová síť naučená na XFOILu, takže proti němu stačí medián. Když některý bod nevyjde, patří do seznamu slabých míst, tolerance se nemění.

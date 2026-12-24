@@ -187,7 +187,55 @@ Výkon: v C na jednom jádře zabralo 300 startů při 480 Hz zhruba 6 s. V Type
 - Odkaz na konkrétní návrh, krátká ukázka pro nového člověka, nasazení na statický hosting.
 
 ### Později, teď nedělat
-Vlastní CFD, výkresy pro stavbu, STL, optimalizace, AI asistent, účty, platby, trup ve VLM, vliv vrtule.
+Vlastní CFD, výkresy pro stavbu, STL, optimalizace, AI asistent, účty, platby, trup ve VLM, vliv vrtule. (Psáno pro verzi 1. Část z toho je teď ve verzi 2 níže.)
+
+## Verze 2: laboratoř (fáze 9 a 10 schválené 2026-12-24, ostatní možná později)
+
+Verze 1 odpovídá na otázku „poletí to?“. Verze 2 má odpovědět na „proč to tak je a jak to udělat líp?“. V aplikaci přibude **Lab**: profily, větrný tunel a automatický návrh.
+
+Pořád platí všechno výše: počítá se v prohlížeči u uživatele, řešič je vlastní, před kódem je princip a zdroj a každé číslo má srovnání nebo varování. Přesné tolerance se domluví na začátku fáze, než existuje první výsledek.
+
+### Fáze 9: profily (vlastní obdoba XFOILu)
+- **Proč:** teď je v aplikaci 15 profilů s předpočítanou polárou z NeuralFoilu. Jiný profil spočítat nejde a není vidět, co se na něm děje.
+- Proudění bez tření z panelů s vířivostí na obrysu. K tomu mezní vrstva: laminární část, přechod, odtržení a znovu přilnutí (laminární bublina, na malých modelech hlavní zdroj odporu). Obě části se řeší naráz.
+- Vlastní profil ze souboru `.dat` nebo úpravou tvaru. Rozložení tlaku, místo přechodu a odtržení, poláry pro víc Reynoldsových čísel.
+- Spočítaný profil jde rovnou na křídlo, takže celé letadlo počítá s vlastní polárou.
+- **Zdroje:** Drela (XFOIL, 1989) a Fidkowski (mfoil, 2022). Oba kódy jen jako reference, XFOIL je GPL a nic se z něj nepřebírá.
+- **Kontrola:** přesné řešení bez tření (Žukovského profil), Blasiova deska, poláry z XFOILu uložené v `letadlo.xfl` a současné poláry z NeuralFoilu.
+- **Hotovo, když:** profil z Martinova letadla dá v XFLR5 a tady stejnou poláru v domluvené toleranci a je vidět, kde se liší.
+
+### Fáze 10: větrný tunel (CFD na grafické kartě)
+- Živé proudění kolem profilu mřížkovou Boltzmannovou metodou přes WebGPU. Úhel náběhu jde měnit za běhu a je vidět odtržení, víry a úplav.
+- Potom totéž ve 3D kolem celého letadla v hrubé mřížce: koncové víry, úplav na ocase.
+- **Poctivě:** je to obrázek, ne měření. Mřížka, která se vejde do prohlížeče, nerozliší mezní vrstvu při Re 100 000. Tunel proto poběží při menším Re a napíše ho. Odpor a vztlak pro návrh dál dává fáze 9 a VLM.
+- **Kontrola:** válec při Re 100, známý odpor a frekvence odtrhávání vírů.
+- Bez WebGPU se tunel nenabídne, zbytek aplikace funguje dál.
+
+### Fáze 11: automatický návrh
+- Zadáš, co letadlo ponese (baterie, motor, vybavení), největší rozpětí, pádovou rychlost a k čemu má být. Program hledá rozměry křídla, ocasu a polohu baterie.
+- Nehledá jen nejlepší klouzavost. **Nejlepší kandidáty nahází s chybami ze stavby** a vybere ten, který odpustí nejvíc. Tohle je hlavní myšlenka verze 2.
+- Výsledkem je několik návrhů vedle sebe (klidný, úsporný, malý) a u každého věta, co se za to platí.
+- **Kontrola:** úloha se známým výsledkem (eliptické rozložení vztlaku má nejmenší indukovaný odpor) a opakované hledání z různých začátků musí dojít ke stejnému letadlu.
+
+### Fáze 12: pohon
+- Motor, vrtule a baterie místo dvou čísel pro tah: tah podle rychlosti, proud, doba letu, nejlepší rychlost.
+- **Kontrola:** naměřené vrtule z databáze UIUC. Bylo by to první srovnání se skutečným měřením.
+
+### Fáze 13: stavba
+- Žebra jako DXF a SVG v měřítku 1:1, s otvory na nosník.
+- Ohyb křídla v obratu z rozložení vztlaku a jestli to nosník vydrží.
+
+### Fáze 14: proti skutečnosti
+- Zadání nebo import naměřeného letu (těžiště, pádová rychlost, klesání) a srovnání s výpočtem.
+- **Potřebuje skutečné letadlo**, buď Martinovo, nebo od někoho, kdo se ozve.
+
+### Menší věci, dají se vložit kamkoliv
+- **Trup a jeho vliv na neutrální bod.** Je to největší známá chyba současného modelu.
+- Křídlo z více částí (větroně, lomené vzepětí).
+- Přehrát nejhorší hod jako let.
+
+### Pořadí
+Cíl je 9 a 10. Zbytek až po nové domluvě. Fáze 11 potřebuje poláry z fáze 9, jinak vybírá jen z 15 profilů.
 
 ## Poctivost výsledků
 
