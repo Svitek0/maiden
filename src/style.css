@@ -1761,6 +1761,58 @@ summary {
   font-variant-numeric: tabular-nums;
 }
 
+/* The wind tunnel: twice as long as it is high, and all of it on the screen with the controls. */
+.tunnel-body {
+  max-width: min(1200px, 130vh);
+  margin: 0 auto;
+  padding: 12px 14px 32px;
+}
+
+.tunnel-window {
+  position: relative;
+  aspect-ratio: 2;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.tunnel-window :is(canvas, svg) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tunnel-window polygon {
+  fill: var(--skin);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.tunnel-window p {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 12px 14px;
+}
+
+.tunnel-key {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+  color: var(--quiet);
+  font-size: 12.5px;
+}
+
+.tunnel-key i {
+  width: 110px;
+  height: 10px;
+  border-radius: 2px;
+}
+
 /* Numbers of the last shape, until the new ones come. Most of them come sooner than this starts. */
 :is(.foil-numbers, .foil-words) {
   transition: opacity 0.1s;

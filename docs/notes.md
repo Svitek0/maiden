@@ -1033,7 +1033,7 @@ nabírání:   d(u θ H1)/ds = u · 0.0306 (H1 - 3)^-0.6169
 
 ## Větrný tunel: princip a plán (fáze 10)
 
-Naplánováno 2026-12-24, kód zatím žádný. Martin schválil fázi 9.
+Naplánováno a kroky 1 až 3 hotové 2026-12-24. Co při tom vyšlo, je na konci v části „Jak to dopadlo“.
 
 ### Co to má ukázat
 
@@ -1101,3 +1101,28 @@ WebGPU mají Chrome a Edge od verze 113 a Safari od 26, i na iPhonu. Firefox na 
 ### 3D: návrh jiné cesty než ve SPEC.md
 
 Celé letadlo v mřížce by mělo na hloubku křídla asi 20 buněk a na jeho tloušťku 2 až 3. Vztlak by vyšel špatně a s ním i víry. Lepší je křídlo do mřížky vůbec nekreslit a místo něj vložit síly, které už zná VLM (metoda actuator line, Sørensen a Shen, 2002). Vzduch pak dostane správný vztlak a koncové víry i úplav na ocase z něj vyjdou samy. Rozhodne se po kroku 4.
+
+### Jak to dopadlo (kroky 1 až 3)
+
+Řešič je dvakrát: `src/core/tunnel/tunnel.ts` pro testy a `src/view/tunnel/step.wgsl` pro grafickou kartu. Po 1 000 krocích se liší nejvýš o 4e-6 (domluveno 1e-4). Na M5 karta zvládne 1,5 miliardy buněk za vteřinu, TypeScript asi 50 milionů.
+
+| Co | Vyšlo | Má být | Tolerance |
+| --- | --- | --- | --- |
+| Mezi deskami, tvar a pokles tlaku | do 0,1 % | přesné řešení | 0,5 % |
+| Válec, Re 20 (navíc) | 5,623 / 5,594 / 5,586 pro 20 / 40 / 80 buněk | 5,5795 | 2 % |
+| Válec, Re 100, 40 buněk | cd 3,214, cl 0,964, St 0,302 | 3,220, 0,986, 0,302 | 3, 5, 2 % |
+| NACA 0012, Re 1 000 | 0,120 až 0,123 | 0,119 | 5 % |
+| NACA 0012, Re 5 000 | 0,052 až 0,053 | 0,052, XFOIL 0,054 | 10 % |
+
+Řešič z fáze 9 dává pro stejný profil 0,120 a 0,054. Tunel v aplikaci je menší než ten v kontrole (stěny 1,25 hloubky nad a pod profilem, vstup 1,25 před ním), proto má odpor asi o 7 % větší.
+
+**Slepé uličky.**
+
+- **Tlumení podle učebnice se rozpadlo.** TRT drží stěnu přesně v půlce mezi buňkami, když se liché součty tlumí podle vazkosti. Spolu s vlastním tlumením stlačení ale nejkratší vlny rostly o 4 až 17 % za krok, i bez profilu. Našla to až lineární analýza stability: vlastní čísla matice 9 × 9 pro každou vlnovou délku a směr. Pevné hodnoty 1,2 (stlačení) a 1,9 (liché) jsou skoro optimum a drží do rychlosti 0,2 buňky za krok. Stěnu stejně měří Bouzidi, takže se o nic nepřijde.
+- **Prudký start je rána.** Zvuk se pak odráží mezi konci a odpor kmitá. Vítr se proto rozjíždí plynule a jeden konec zvuk pouští ven.
+- **Oba konce otevřené** nedrží rychlost: vzduch v tunelu je závaží na pružině. Z rovnice oscilátoru vychází tah na vstupu `c/(4W)`, nejsilnější, se kterým se to ještě nehoupe.
+- **Rozpad po 11 hloubkách při 20° a Re 10 000.** Silný vír na výstupu táhl vzduch zpátky dovnitř. Posledních 0,6 hloubky má proto vzduch až 60× hustší (vazkostí), víry se tam uklidní. Vítr je 0,06 buňky za krok, protože kolem odtrženého profilu je vzduch skoro čtyřikrát rychlejší. Potom 60 hloubek vzduchu bez rozpadu na mřížkách 96 a 128, na 192 vyzkoušeno 30.
+
+**Kouř** je 48 tisíc bodů, které nese proud, ve 44 čarách. Barvení mřížky by se rozmazalo.
+
+**Zbývá:** krok 4, tahání bodů profilu přímo v tunelu, a rozhodnutí o 3D. Nevyzkoušené: Safari, skutečný telefon, slabší grafická karta (má si sama vzít hrubší mřížku).

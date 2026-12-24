@@ -1,5 +1,6 @@
 import './style.css';
 import { reynoldsNumber } from './core/air.ts';
+import { airfoilName, contourOf } from './core/airfoils.ts';
 import type { Design } from './core/design.ts';
 import { meanChord } from './core/designModel.ts';
 import type { Mode, ModeName } from './core/modes.ts';
@@ -22,6 +23,7 @@ import { createResultsPanel } from './ui/resultsPanel.ts';
 import { createSheetScreen } from './ui/sheetScreen.ts';
 import { createThrowsScreen } from './ui/throwsScreen.ts';
 import { createTour } from './ui/tour.ts';
+import { createTunnelScreen } from './ui/tunnelScreen.ts';
 import { createTrialPanel } from './ui/trialPanel.ts';
 import { createValidationScreen } from './ui/validationScreen.ts';
 import { AirplaneView, HAS_HANDLES } from './view/airplaneView.ts';
@@ -162,9 +164,17 @@ library.onReplace = (before, after) => {
   if (parts.length > 0) store.commit({ ...store.design, ...Object.fromEntries(parts) });
 };
 window.addEventListener('storage', ({ key }) => key === LIBRARY_KEY && library.refresh());
-const foilScreen = createFoilScreen(store, library, backTo(() => airfoils));
+const tunnelScreen = createTunnelScreen(library);
+const foilScreen = createFoilScreen(store, library, backTo(() => airfoils), (name, contour) => {
+  foilScreen.element.inert = true;
+  tunnelScreen.open({ name, contour }, wingReynolds, () => (foilScreen.element.inert = false));
+});
 const editAirfoil = (part: FoilPart | null) => cover(() => foilScreen.open(part, wingReynolds));
 const airfoils = button('Airfoils', () => editAirfoil(null), 'Your own airfoils, their shape, polars and the air around them');
+const tunnel = opener('Wind tunnel', 'Watch the air flow around the airfoil of the wing', () => {
+  const { airfoil } = store.design.wing;
+  tunnelScreen.open({ name: airfoilName(airfoil), contour: contourOf(airfoil) }, wingReynolds, backTo(() => tunnel));
+});
 const sheetScreen = createSheetScreen(backTo(() => exporting));
 const exporting = button(
   'Export',
@@ -174,7 +184,7 @@ const exporting = button(
 const validationScreen = createValidationScreen(backTo(() => validation));
 const validation = opener('Validation', 'A real airplane in XFLR5 and here', () => validationScreen.open());
 
-app.append(editor, flightScreen.element, throwsScreen.element, graphsScreen.element, foilScreen.element, sheetScreen.element, validationScreen.element);
+app.append(editor, flightScreen.element, throwsScreen.element, graphsScreen.element, foilScreen.element, tunnelScreen.element, sheetScreen.element, validationScreen.element);
 editor.append(
   el(
     'header',
@@ -184,6 +194,7 @@ editor.append(
     firstFlight,
     graphs,
     airfoils,
+    tunnel,
     name,
     startFrom,
     undo,

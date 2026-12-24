@@ -28,6 +28,7 @@ import { download } from './files.ts';
 import { describe, describeLost, foilDrawing, foilIcon, isLost, type Placement, placement, placeText, pressureChart } from './foilDrawing.ts';
 import { CALM_AIR, type FoilLibrary, isSameAirfoil, isSameShape, isSaved, type LibraryFoil, LONGEST_NAME } from './foilLibrary.ts';
 import type { ChartSpec, Line } from './lineChart.ts';
+import { slider } from './slider.ts';
 import { type Point, tag } from './svg.ts';
 
 export type FoilPart = 'wing' | 'tail' | 'fin';
@@ -71,7 +72,12 @@ const SLIDERS: { key: keyof Proportions; label: string; range: readonly [number,
 ];
 
 /** A workshop for airfoils: a list, a drawing whose points can be pulled, and the air around it. */
-export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdit: () => void): FoilScreen {
+export function createFoilScreen(
+  store: DesignStore,
+  library: FoilLibrary,
+  onEdit: () => void,
+  onTunnel: (name: string, contour: Contour) => void,
+): FoilScreen {
   let current: Source;
   /** What the user wants to see next to it. 'before' is the last saved shape, or the airfoil that this one was made from. */
   let versusWhat: Source | 'before' | null = 'before';
@@ -228,11 +234,12 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
   const undo = button('Undo', () => travel('past', 'future'), 'Ctrl or Cmd + Z');
   const redo = button('Redo', () => travel('future', 'past'), 'Ctrl or Cmd + Shift + Z');
   const back = button('Back to the editor', () => void leave());
+  const blow = button('Wind tunnel', () => onTunnel(current.name, contour), 'Watch the air flow around this shape');
 
   const element = el(
     'section',
     { className: 'page foils', hidden: true, ariaLabel: 'Airfoils' },
-    el('div', { className: 'foil-head' }, el('h2', {}, 'Airfoils'), status, undo, redo, save, back),
+    el('div', { className: 'foil-head' }, el('h2', {}, 'Airfoils'), status, undo, redo, save, blow, back),
     el('nav', { className: 'foil-list', ariaLabel: 'List of airfoils' }, el('h3', {}, 'New airfoil'), newForm, meaning, openFile, problem, lists),
     el(
       'div',
@@ -866,7 +873,7 @@ export function createFoilScreen(store: DesignStore, library: FoilLibrary, onEdi
     onEdit();
   }
   document.addEventListener('keydown', (event) => {
-    if (element.hidden || document.querySelector('dialog[open]')) return;
+    if (element.hidden || element.inert || document.querySelector('dialog[open]')) return;
     if (event.key === 'Escape') void leave();
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
     if (event.key.toLowerCase() === 's') {
@@ -909,27 +916,6 @@ const messageOf = (error: unknown): string => (error instanceof Error ? error.me
 const signed = (value: number, decimals: number): string => (value + 0).toFixed(decimals).replace(/^-(?=0(\.0*)?$)/, '').replace('-', '−');
 const thousands = (value: number): string => `${Math.round(value / 1000)} 000`;
 const pairs = (list: readonly (readonly [string, string])[]) => list.map(([term, value]) => el('div', {}, el('dt', {}, term), el('dd', {}, value.replace('-', '−'))));
-
-/** A slider with a number that can also be typed. `onEnd` comes when the user lets it go. */
-function slider(label: string, [least, most]: readonly [number, number], step: number, unit: string, onInput: (value: number) => void, onEnd = () => {}) {
-  const limits = { min: String(least), max: String(most), step: String(step) };
-  const input = el('input', { type: 'range', ...limits, ariaLabel: label });
-  const typed = el('input', { type: 'number', ...limits, ariaLabel: `${label}, number` });
-  input.oninput = () => onInput(input.valueAsNumber);
-  input.onchange = onEnd;
-  typed.onchange = () => {
-    if (!Number.isFinite(typed.valueAsNumber)) return;
-    onInput(Math.min(most, Math.max(least, typed.valueAsNumber)));
-    onEnd();
-  };
-  return {
-    element: el('div', { className: 'foil-slider' }, el('span', {}, label), input, typed, el('span', { className: 'unit' }, unit.trim())),
-    show(value: number) {
-      input.value = String(value);
-      typed.value = value.toFixed(step < 1 ? 1 : 0);
-    },
-  };
-}
 
 /** Height of one side between its points. */
 function heightOf({ x, ...sides }: Contour, side: Side, at: number): number {
