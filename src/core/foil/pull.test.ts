@@ -41,7 +41,7 @@ describe('pulling a point', () => {
         for (let index = 0; index < 8; index++) {
           const { x, upper, lower } = pull(contour, side, index, 8, by);
           x.forEach((at, i) => expect(upper[i], `${side} ${index} at ${at}`).toBeGreaterThanOrEqual(lower[i]));
-          expect(Math.max(...upper, ...lower.map(Math.abs))).toBeLessThan(0.36);
+          expect(Math.max(...upper, ...lower.map(Math.abs))).toBeLessThan(0.251);
         }
       }
     }

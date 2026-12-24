@@ -75,8 +75,14 @@ export function solveFoil(foil: Foil, alpha: number, air: Air, previous?: FoilFl
     const flow = searchTransition(guess()!, panels, coupling);
     if (flow) return flow;
   }
-  return null;
+  // The first guess is laminar as long as it can be. Behind a bump such a layer comes off and Newton's
+  // method gets lost. A turbulent one holds on to the surface, and the transition then moves from the nose
+  // to its place. With a flow to start from there is no need for that, and past the stall it would only cost time.
+  return previous ? null : searchTransition(fresh(), panels, coupling, NEAR_NOSE);
 }
+
+/** Part of the way from the stagnation point to the first guess of the transition. */
+const NEAR_NOSE = 0.05;
 
 const copyOf = (flow: FoilFlow): FoilFlow => ({
   ...flow,
@@ -106,29 +112,31 @@ type Trips = [upper: number, lower: number];
  * teeth of a saw, one for every panel, and Newton's method can jump between two teeth forever.
  * With the transition held in place it always works, so the place is searched for from outside.
  */
-function searchTransition(flow: FoilFlow, panels: Panels, coupling: Coupling): FoilFlow | null {
+function searchTransition(flow: FoilFlow, panels: Panels, coupling: Coupling, share = 1): FoilFlow | null {
   const n = panels.s.length;
   const ends = [panels.s[0], panels.s[n - 1]];
   const { critical } = flow.air;
+  const zero = stagnationPlace(panels, flow.speed, flow.stagnation);
   const trips: Trips = [0, 1].map((side) => {
     const corners = sideOf(flow, n, side as 0 | 1);
-    return panels.s[corners[Math.min(flow.laminar[side], corners.length - 1)]];
+    const place = panels.s[corners[Math.min(flow.laminar[side], corners.length - 1)]];
+    return share === 1 ? place : zero + share * (place - zero);
   }) as Trips;
   // For both sides the last place with too small waves and the last one with too big waves.
   const small: (Try | null)[] = [null, null];
   const big: (Try | null)[] = [null, null];
   let good = copyOf(flow);
   let from: Trips = [...trips];
-  let [halvings, hasSolution] = [0, false];
+  let [failures, hasSolution] = [0, false];
   for (let round = 0; round < SEARCH_ROUNDS; round++) {
     const next = copyOf(good);
     if (!settle(next, panels, coupling, 25, 1e-4, trips)) {
       // Too far from the last solution, go only half of the way.
-      if (!hasSolution || ++halvings > 6) return null;
+      if (!hasSolution || ++failures > MOST_FAILURES) return null;
       for (const side of [0, 1]) trips[side] = (trips[side] + from[side]) / 2;
       continue;
     }
-    [good, from, halvings, hasSolution] = [next, [...trips], 0, true];
+    [good, from, hasSolution] = [next, [...trips], true];
     let isDone = true;
     for (const side of [0, 1] as const) {
       const end = ends[side];
@@ -166,6 +174,11 @@ interface Try {
 }
 
 const SEARCH_ROUNDS = 50;
+/**
+ * In all steps together. A search that ends well fails three times at most. When the bubble jumps from one
+ * state to another and there is no steady flow in between, it would only come closer and closer to the jump.
+ */
+const MOST_FAILURES = 6;
 
 /** The corner behind the trip and how far from the one before it. */
 function tripPart({ s }: Panels, corners: readonly number[], trip: number): { k: number; part: number } {

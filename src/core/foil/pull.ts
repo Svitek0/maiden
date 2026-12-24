@@ -45,5 +45,5 @@ export function pull(contour: Contour, side: Side, index: number, count: number,
 
 /** At least this part of the thickness stays at every place. */
 const THINNEST = 0.1;
-/** No point goes farther from the chord. */
-const FARTHEST = 0.35;
+/** No point goes farther from the chord. Even thick and very cambered airfoils stay well inside. */
+const FARTHEST = 0.25;

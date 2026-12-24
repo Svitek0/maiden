@@ -176,6 +176,18 @@ function smooth(values: readonly number[]): (turn: number) => number {
   };
 }
 
+/** The first waves of both sides, without any bumps. As a function of the turn an airfoil needs only a few of them. */
+export function smoothed({ x, ...sides }: Contour, waves = 4): Contour {
+  const smoothSide = (side: readonly number[]) => {
+    const [start, end] = [side[0], side[side.length - 1]];
+    const straight = x.map((at) => start + (end - start) * at);
+    const sizes = Array.from({ length: waves }, (_, k) =>
+      (2 / (x.length - 1)) * side.reduce((sum, z, i) => sum + (z - straight[i]) * Math.sin((k + 1) * turnAt(i)), 0));
+    return straight.map((z, i) => sizes.reduce((sum, size, k) => sum + size * Math.sin((k + 1) * turnAt(i)), z));
+  };
+  return { x, upper: smoothSide(sides.upper), lower: smoothSide(sides.lower) };
+}
+
 /** Radius of the circle that fits into the nose. The thickness there grows with the square root of x. */
 export function noseRadius({ x, upper, lower }: Contour): number {
   const root = (i: number) => Math.sqrt(x[i]);
